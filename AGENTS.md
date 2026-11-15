@@ -66,6 +66,11 @@ Never invent missing information. Inspect code → database (MCP) → docs first
 - Minimal, clean, information-dense internal-tool feel. Reuse ShadCN components; consistent spacing/typography; always provide loading, empty, and error states; don't redesign unrelated screens when implementing one feature.
 - TypeScript strictly: no `any` unless unavoidable; validate user inputs; separate presentation from business logic; secrets in environment variables only.
 
+## Design documentation (UI source of truth)
+- `docs/design/DESIGN-SYSTEM.md` governs all visual and interaction decisions (tokens, components, navigation, responsive rules). Per-page specs live in `docs/design/pages/`; reference material in `docs/design/references/`. Consult them before building or changing any UI.
+- Page specs are living documents: a shipped UI change updates its page spec in the same change; a new screen gets a spec before implementation.
+- On visual/navigation conflicts with older docs (e.g., ARCHITECTURE.md §3's sidebar-drawer line vs the owner reference's bottom tab bar), `DESIGN-SYSTEM.md` wins.
+
 ## Full product spec
 Sources, in precedence order:
 1. **`BUILD-BRIEF.md`** (root) — core product source of truth: exactly-two-founders access model, AI task prioritization (P0–P4 + explainable score + human overrides + escalation), responsive web-only, visual polish as a major requirement, build phases. Follow unless the user explicitly changes a requirement.

@@ -1,0 +1,320 @@
+# Design System — Resolvia Operations App
+
+**Status:** Source of truth for all UI work. Derived from the owner's four-screen mobile reference
+(Dashboard · Tasks · Clients · Finance, provided 2026-11-15; see `references/README.md`).
+Documentation-only phase — no UI implementation has adopted these tokens yet.
+
+**Precedence:** `BUILD-BRIEF.md` governs *what* the product does; this file governs *how it looks and behaves*.
+Where the reference image is silent (desktop layout, dark mode, extra modules), this file proposes — marked **[proposed]** — and the owner confirms before it becomes binding.
+
+---
+
+## 1. Design principles (from the reference + existing rules)
+
+1. **Calm, premium, friendly.** Warm off-white surfaces, soft shadows, generous rounding — not a stark enterprise tool, not a toy.
+2. **One brand color does the heavy lifting.** Deep forest green signals brand + primary actions; bright green signals money-in/success. Everything else is neutral.
+3. **Color with meaning, never color alone.** Pills always carry a text label; money always carries an explicit +/− sign.
+4. **Information-dense without clutter.** One screen = one job. Secondary info goes gray and small; primary info goes bold and dark.
+5. **Mobile patterns are real patterns.** The reference is a genuine mobile layout (bottom tab bar, FAB, chips). Desktop extends it; it is never a squeezed copy.
+6. **Every state designed.** Loading, empty, error, success, disabled exist in every list, tile, and widget (existing house rule; specified per page).
+7. **Quiet motion.** 100–250 ms ease-out micro-interactions only. No parallax, no bounce, no decoration for its own sake (PRODUCT-SPEC §7).
+
+---
+
+## 2. Color palette
+
+> Values are sampled from the reference and calibrated into a token scale. Fine-tune against the
+> image during token implementation; ratios below are design targets, verified with tooling at build time.
+
+### 2.1 Neutrals (light mode)
+
+| Token | HEX | Use |
+|---|---|---|
+| `bg` | `#F6F7F2` | App background (warm off-white, green undertone) |
+| `surface` | `#FFFFFF` | Cards, sheets, nav bar |
+| `surface-muted` | `#F1F3EC` | Inactive chips, neutral icon tiles, table zebra (desktop) |
+| `border-hairline` | `#E7EAE2` | Optional hairlines (lists, tables, inputs) |
+| `text-primary` | `#17241B` | Headings, task titles, primary numbers |
+| `text-secondary` | `#55645A` | Body copy, subtitles ("All your work, in one place.") |
+| `text-muted` | `#8B958B` | Dates, counts, hints, "View All" |
+| `text-disabled` | `#B9C1B8` | Disabled controls |
+| `text-on-brand` | `#FFFFFF` | Text on green-800/900 surfaces |
+| `text-on-brand-muted` | `#FFFFFF` @ 72% | Labels on hero cards ("Today's Focus", "Total Income") |
+
+### 2.2 Brand green scale
+
+| Token | HEX | Use |
+|---|---|---|
+| `green-50` | `#F0F7EE` | Faintest tint (hover washes) |
+| `green-100` | `#E2F0DF` | Active chip bg, Low pill bg, tinted icon tiles, Active badge |
+| `green-200` | `#C9E4C5` | Progress track alt, chart fade end |
+| `green-300` | `#A5D1A0` | Chart stroke (light), dark-mode accent |
+| `green-400` | `#78BD7E` | Focus rings, dark-mode accents |
+| `green-500` | `#4CA964` | Progress fill, positive graphics (icons, charts) |
+| `green-600` | `#338A4D` | Positive amounts, links, success text (large/bold text) |
+| `green-700` | `#27693D` | Success text at small sizes (AA-safe on white) |
+| `green-800` | `#1F5535` | Active chip text, tinted-tile icons |
+| `green-900` | `#1D3B2A` | **Brand anchor**: income hero card, active nav pill, primary buttons, logo tiles |
+| `green-950` | `#142A1E` | Hero gradient end, dark surfaces anchor |
+| `lime-300` | `#C9E97E` | FAB background (icon in green-900) |
+| sage gradient | `#A9C5A0 → #7EA878` | "Today's Focus" banner (decorative illustration layer) |
+
+### 2.3 Semantic
+
+| Token | HEX | Use |
+|---|---|---|
+| `red-600` | `#D64545` | Negative amounts, High/urgent pill text, expense icons |
+| `red-100` | `#FAE3E3` | High/urgent pill bg, expense icon tile |
+| `amber-600` | `#C08A2D` | Medium pill text |
+| `amber-100` | `#FBF0D7` | Medium pill bg, Projects icon tile |
+| `teal-600` | `#2E8F87` | Clients icon tile glyph |
+| `teal-100` | `#DDF0EE` | Clients icon tile bg |
+| success | = `green-600` / `green-100` | Money-in, completed, Low pill |
+
+### 2.4 Data-visual
+
+| Token | Value |
+|---|---|
+| Chart fill | vertical gradient `green-500` → `green-200` (fade to transparent on hero cards) |
+| Chart stroke | `green-300` (2px) |
+| Progress track | `#E5EAE2` (surface-muted), fill = brand gradient `green-500`→`green-600`, pill radius |
+
+### 2.5 Status ↔ color mapping (single source for badges everywhere)
+
+| DB status (text + CHECK) | Pill style |
+|---|---|
+| clients `active` / projects `active` / goals `active` | green-100 bg · green-800 text |
+| clients `prospect` | amber-100 · amber-600 (chip label: "Pipeline" — mapping to confirm) |
+| clients `paused` / projects `on_hold` / goals `paused` | surface-muted bg · text-secondary |
+| clients `completed` / projects `completed` / goals `completed` | green-100 · green-700 |
+| clients `lost` / projects `cancelled` / goals `cancelled` | red-100 · red-600 |
+| projects `planning` | teal-100 · teal-600 |
+| clients `prospect` etc. render via one `StatusBadge` component fed by `schemas/enums.ts` (generated from DB CHECKs — never hand-typed in pages) |
+
+### 2.6 Priority pills (DB has 4 levels; reference showed 3 — **mapping decision**)
+
+| DB priority | Pill |
+|---|---|
+| `low` | green-100 bg · green-700 text ("Low") |
+| `medium` | amber-100 bg · amber-600 text ("Medium") |
+| `high` | red-100 bg · red-600 text ("High") |
+| `urgent` | **filled** red-600 bg · white text ("Urgent") — distinct from High; red-600 on white meets contrast only at pill size/weight; verify |
+
+Future AI prioritization (BUILD-BRIEF §5, P0–P4) maps onto these labels in the prioritization phase; the visual pill set does not change.
+
+### 2.7 Money colors
+
+- Positive/income: `green-600` (16px+ bold) with explicit `+ ₹12,200`.
+- Negative/expense: `red-600` with explicit `− ₹15,000`.
+- The +/− sign is always present — color is reinforcement, never the only cue.
+- Indian formatting: full amounts use lakh grouping (`₹25,00,000`), tiles/dense stats use compact (`₹41.6K`). One `Money` component owns both (en-IN locale, `Intl.NumberFormat`); amounts arrive as strings from Postgres `numeric` — never parsed as float.
+
+---
+
+## 3. Typography
+
+**Family:** `Plus Jakarta Sans` (closest match to the reference: geometric-humanist, softly rounded, friendly-bold). Fallbacks: `Manrope → system-ui → Segoe UI → Roboto → sans-serif`.
+Self-hosted via `@fontsource/plus-jakarta-sans` at build time — **no CDN font loading** (reliability rule). Owner confirmation of this family is an open decision.
+
+| Role | Size / line | Weight | Notes |
+|---|---|---|---|
+| Display (greeting, hero money) | 28 / 34 | 800 | greeting may include emoji (👋) as in reference |
+| H1 — page title | 24 / 30 | 700 | "Tasks", "Clients", "Finance" |
+| Hero money (₹41,600) | 32–36 / 1.15 | 800 | white on green-900; `tabular-nums` |
+| H2 — section header | 17 / 24 | 700 | "Today", count suffix in text-muted 500 |
+| Stat tile number | 18 / 24 | 700 | tabular-nums |
+| Body | 14–15 / 22 | 500 | task titles 600 |
+| Secondary | 13 / 18 | 400 | task meta lines |
+| Caption / pill | 11–12 / 16 | 600 | badges, chip labels, "View All" |
+| Tab label | 10–11 | 500 | if labels used in More sheet |
+
+Rules: sentence case everywhere (reference uses sentence case); headings never truncate mid-word (ellipsis after 2 lines max); `tabular-nums` on all numeric columns/tiles.
+
+---
+
+## 4. Spacing scale (4px base)
+
+| Token | px | Typical use |
+|---|---|---|
+| `space-1` | 4 | icon↔label nudge |
+| `space-2` | 8 | chip gaps, icon-tile padding |
+| `space-3` | 12 | grid gaps, card internal rows, list item vertical padding |
+| `space-4` | 16 | card padding (mobile), list gaps |
+| `space-5` | 20 | screen padding (mobile), section start |
+| `space-6` | 24 | section gap (mobile), card padding (desktop) |
+| `space-8` | 32 | section gap (desktop) |
+| `space-10` | 40 | page top spacing under headers (desktop) |
+
+Screen padding: 20px mobile, 24–32px desktop. Card gap 12 (mobile lists) / 16–20 (desktop grids). Touch targets ≥ 44×44 always.
+
+---
+
+## 5. Border radius system
+
+| Token | px | Use |
+|---|---|---|
+| `radius-xs` | 8 | checkboxes inner, tiny tags |
+| `radius-sm` | 12 | inputs, icon tiles, logo tiles (14 ≈ 12–14 range) |
+| `radius-md` | 16 | standard cards, nav active squircle, sheets' inner cards |
+| `radius-lg` | 24 | hero cards (income, focus banner), modals, bottom sheets top corners |
+| `radius-full` | 999px | pills/chips/badges, FAB, avatars, topbar icon buttons, progress bars |
+
+Cards, chips, and buttons share one consistent rounding language — no mixed sharp/round on one surface.
+
+---
+
+## 6. Shadows & surface treatments
+
+Borderless-first: cards separate from `bg` by contrast + very soft shadow; hairlines only where density demands (desktop tables).
+
+| Token | Value | Use |
+|---|---|---|
+| `shadow-card` | `0 1px 2px rgba(23,42,30,0.05), 0 2px 8px rgba(23,42,30,0.04)` | all standard cards |
+| `shadow-float` | `0 4px 10px rgba(23,42,30,0.08), 0 8px 24px rgba(23,42,30,0.10)` | FAB, topbar icon buttons, dragged elements |
+| `shadow-brand` | `0 4px 14px rgba(29,59,42,0.35)` | active bottom-nav pill |
+| hero surfaces | solid `green-900` or gradients (sage banner, chart fade) — no border, optional 1px white/10% inner ring | focus banner, income card |
+
+Hover (desktop): `shadow-card → shadow-float` + `translateY(-1px)`, 150 ms. No borders appear on hover.
+
+---
+
+## 7. Core components
+
+### Buttons
+| Variant | Anatomy |
+|---|---|
+| Primary | pill, `green-900` bg, white 600 text, h-48 (mobile) / h-44 (desktop), press scale 0.97 |
+| Secondary | pill, `surface` bg, hairline border, `text-primary` |
+| Tinted | pill, `green-100` bg, `green-800` text (e.g. "View All" actions) |
+| Icon (topbar) | circle 40–44, `surface` bg + `shadow-float`, dark glyph (menu, search, filter, +, calendar, bell) |
+| Icon (in-card) | circle 36–40, `surface-muted` bg, dark glyph (client card action row) |
+| FAB | circle 56, `lime-300` bg, `green-900` + glyph, `shadow-float`; one per screen max, bottom-right above nav |
+| Destructive | red-600 bg, white text (confirm-guarded; Finance module deletes are reversals, not deletes) |
+| Disabled | `text-disabled` on `surface-muted`, no shadow |
+
+### Inputs
+h-48–52, `radius-sm` (12), `surface` bg, `border-hairline` border; label 13/600 above; focus: 2px `green-400` ring + border `green-500`; error: red-600 border + 12px red helper text; search field renders as pill; filter icon buttons open inline chip rows (as in reference).
+
+### Cards
+| Variant | Anatomy |
+|---|---|
+| Standard | white, `radius-md`, `shadow-card`, padding 16 (mobile) / 20 (desktop) |
+| Stat tile | icon tile (36, tinted, radius-sm) + bold number + muted label |
+| List row | white, `radius-md`, 12 gap between rows; optional leading circle control, trailing pill(s) |
+| Hero | `green-900` or sage gradient, `radius-lg`, white text, decorative layer (illustration/chart), small pill/dropdown control top-left |
+| Banner | sage gradient + illustration (mountains/sun motif); text white; trailing circular light button |
+
+### Badges & chips
+- Status pill: 11/600, tinted bg + colored text, radius-full, padding 2×10.
+- Priority pill: same anatomy, per §2.6 mapping.
+- Filter chip: h-36, radius-full, inactive `surface-muted`/`text-secondary`, active `green-100`/`green-800` 600; counts render as `All (2)` inline text, not separate badges.
+
+### Feedback patterns
+- Progress bar: h-6–8 pill, tinted track, gradient fill animating width 400 ms; label pattern "8 / 12 videos" right-aligned caption; % in green-600 600.
+- Amount rows: leading tinted icon tile + label (600) + date (muted, below) + trailing signed amount.
+- Toasts: bottom-center above nav, `surface` card, 4s; success tick green-500, error red-600.
+
+---
+
+## 8. Iconography
+
+- Library: **lucide-react only** (matches the reference's rounded 2px outline style; single source, tree-shakeable).
+- Sizes: 20 (in-component), 24 (nav), 16 (inline meta like calendar-date).
+- Stroke: 2, round caps/joins; color follows context (glyph = semantic color on tinted tiles; `text-secondary` on neutral tiles).
+- Tinted icon tile: 36–40, `radius-sm`, bg = semantic tint (§2.3), glyph = semantic solid — used in stat tiles and transaction rows exactly as the reference does.
+- Client "logos": dark `green-900` rounded-square (44–48, radius-sm) with white 700 monogram — placeholder until real logos exist (uploads to `attachments` bucket later).
+- Never mix icon families; never use filled icons where the reference uses outline (except the active nav squircle, which is a filled container).
+
+---
+
+## 9. Navigation patterns
+
+### Mobile (< 768px) — from the reference
+- **Bottom tab bar**: 5 slots — Home, Tasks, Clients, Finance, **More (grid)**. White bar, hairline top, safe-area padding; active slot = `green-900` squircle pill (`radius-md`, ~56×36) with white glyph + `shadow-brand`; inactive = dark gray-green outline glyph.
+- **More** opens a bottom sheet: grid (3–4 per row) of the remaining modules with icon tiles + 11px labels, grouped Overview/Operations/Business/System.
+- **FAB** floats above the bar on Dashboard + Tasks (quick capture), right-aligned, 16px margin.
+- **Header variant A (Dashboard)**: circular icon button (menu) left; bell (with unread dot) + avatar right.
+- **Header variant B (module pages)**: H1 title + one-line subtitle left; 1–2 circular icon actions right (search, filter/add/calendar).
+- Back = system gesture + in-page back arrow on detail screens.
+
+### Desktop (≥ 1024px) — **[proposed]**, reference is silent
+- **Left sidebar** (260px, `surface` bg, hairline right): grouped sections Overview / Operations / Business / System; active item = `green-900` pill with white text (same language as mobile active pill); FAB replaced by a persistent "Quick add" primary button at the sidebar foot.
+- **Topbar**: contextual page title area, global search (⌘K), bell, avatar.
+- **Content**: max-width 1200 centered; data views upgrade to tables/kanban (per page specs).
+
+### Mapping of 18 modules → nav slots **[proposed, confirm]**
+- Fixed slots: Dashboard (Home), Tasks, Clients, Finance.
+- More sheet: Projects, Editors, Workflows, Shared Inbox, Resources, Voice Notes, Client Sharing, Vault, Money Goals, Team, Notifications, Availability, Knowledge, AI Assistant, Settings.
+
+---
+
+## 10. Responsive rules
+
+| Breakpoint | Layout changes |
+|---|---|
+| `< md` (768) | Bottom tab bar + FAB; single column; list/row patterns from reference; chips scroll horizontally |
+| `md–lg` (768–1024) | Sidebar appears (tablet/laptop); content max 720; stat grids 2→4 col |
+| `≥ lg` (1024) | Full sidebar + topbar; two-pane layouts per page specs (main + side rail) |
+| `≥ xl` (1280) | Content max 1200; denser tables; optional third column on Dashboard |
+
+Universal: touch targets ≥44px; tables never scroll horizontally on mobile (become cards); text never below 12px; safe-area insets respected (`env(safe-area-inset-bottom)`) — the brief allows a future native wrap of this web app.
+
+---
+
+## 11. Light & dark mode principles
+
+- **Light is the primary and reference-verified mode.** Dark mode is **[proposed]** — not shown in the reference; owner confirms before implementation.
+- Dark palette (proposed): `bg #0F1A13`, `surface #16241B`, `surface-muted #1C2B20`, `border rgba(255,255,255,0.08)`, text `#EDF3EA` / `#A7B5A8`; brand surfaces stay deep green (`green-900` unchanged), accents shift to `green-300/400`, semantic tints recomputed for AA on dark. Never pure black.
+- Implementation: class-based (`darkMode: ['class']`, already configured), toggle in Settings; OS preference respected on first run.
+- Charts/illustrations get dark variants (brighter strokes, reduced fill opacity); tinted tiles swap to translucent color-mix backgrounds.
+
+---
+
+## 12. Interaction & animation guidelines
+
+| Interaction | Spec |
+|---|---|
+| Durations | press/feedback 100–150 ms; hover/focus 150 ms; enter/sheet 250 ms; progress fill 400 ms |
+| Easing | `cubic-bezier(0.2, 0, 0, 1)` (fast-in, gentle-out) |
+| Press | scale 0.97 on buttons/cards/FAB; chips/badges do not scale |
+| Chips | active bg cross-fades 150 ms; no layout shift (fixed heights) |
+| Bottom sheet | slide-up 250 ms + scrim fade; drag-to-dismiss |
+| Page transitions | 200 ms fade + 4px rise; no horizontal slides between tabs |
+| Skeletons | shimmer 1.2 s loop on card/row/tile shapes while loading (never spinners for lists) |
+| Lists | items render without stagger on refetch (only on first mount, ≤ 30 ms/item, max 150 ms) |
+| Progress | width animates on mount/update; % text updates without animation |
+| Tab switch | instant content swap + 150 ms indicator move; state preserved per tab |
+| **Reduced motion** | `prefers-reduced-motion: reduce` → remove transforms/shimmer/progress animation; keep opacity fades ≤ 100 ms |
+
+Nothing decorative: every animation communicates state change (PRODUCT-SPEC §7: no unnecessary animations).
+
+---
+
+## 13. Accessibility requirements (WCAG 2.1 AA targets)
+
+- **Contrast**: body text ≥ 4.5:1, large/bold text ≥ 3:1. Key pairs to verify at build: white on `green-900` ≈ 10+:1 ✓; `text-secondary` on `bg` ≈ 5:1 ✓; `green-600` on white ≈ 3.9:1 → large/bold or icons only, small success text uses `green-700`; pill pairs verified with tooling during token implementation.
+- **Not color alone**: priority pills carry labels; money carries +/−; status pills carry text (all visible in the reference ✓).
+- **Targets**: ≥ 44×44px (existing house rule; reference's generous paddings already comply).
+- **Focus**: visible 2px `green-400` ring offset 2 on all interactive elements; logical tab order; bottom bar/More sheet fully keyboard-operable; sheets trap focus and close on Esc.
+- **Semantics**: real `<nav>/<main>/<h1..h3>/<ul>` structure; icon-only buttons get `aria-label`; dynamic money/list changes announce via `aria-live="polite"`; forms label every input and announce errors.
+- **Motion**: reduced-motion support as §12.
+- **Screen reader money pattern**: read as "plus 12,200 rupees, client payment, today" — sign first.
+
+---
+
+## 14. Token → implementation mapping (for the build phase)
+
+- CSS custom properties + Tailwind theme extension in `tailwind.config.ts` / `src/index.css` (shadcn variable pattern already scaffolded with neutral placeholders — they get replaced by these tokens, not merged).
+- Component classes in `src/components/ui/*` adopt these tokens via shadcn variants; the reference's circular icon buttons, chips, pills, FAB, and nav become reusable components in `src/components/common/`.
+- `schemas/enums.ts` (generated from DB CHECKs) feeds `StatusBadge`/priority mappings — the single source for §2.5/§2.6.
+- The neutral scaffold look remains in place until the token implementation pass; nothing in the reference is "already built".
+
+---
+
+## 15. Open decisions (owner)
+
+1. Confirm typeface: `Plus Jakarta Sans` (proposed) — or another preference.
+2. Confirm the 18-module → nav-slot mapping (§9).
+3. Confirm dark mode now or later (§11).
+4. Confirm finance metric definitions used by the Dashboard/Finance hero (cash-basis income; "Remaining" = income − expenses of the period) — required before those numbers render (financial-safety rule: no conflation of revenue/profit/cash/receivables).
+5. Confirm `urgent` priority pill treatment (filled red) and the proposed overdue strip on Dashboard/Tasks (product-required additions not present in the reference).
