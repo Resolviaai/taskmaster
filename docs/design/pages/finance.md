@@ -25,8 +25,8 @@ goal is progressing. Built on the house financial-safety rules (`AGENTS.md` → 
 2. **Income hero card** — deep `green-900` gradient, `radius-lg`: label **"Income received"** (month
    name beneath), large white amount (`metric-lg`, `tabular-nums`), embedded area chart (cumulative
    received income per day in the month), month chip.
-3. **Stat tiles (2×2)** — `Expenses (paid)` · `Remaining` · `Cash balance` · `Receivables`
-   — each with its exact label (§4); tiles are not shortcuts to each other's numbers.
+3. **Stat tiles (2×2)** — `Expenses (paid)` · `Profit (received − paid)` · `Cash balance` ·
+   `Receivables` — each with its exact label (§4); tiles are not shortcuts to each other's numbers.
 4. **Recent transactions** — last ~8 rows + "View all" (→ full ledger, later phase).
 5. **Money goal card** — active goal progress + link to the Money Goals module.
 6. **Editor payables card** — totals by status (`pending`, `partially_paid`) → Editors module.
@@ -41,13 +41,13 @@ goal is progressing. Built on the house financial-safety rules (`AGENTS.md` → 
   method · signed amount) with type/status filter dropdowns; right rail holds the goal card.
   Transactions-as-cards fallback under `md` (existing house rule).
 
-## 4. Components & exact metric definitions (proposed — owner confirms, see §9)
+## 4. Components & exact metric definitions (owner-confirmed 2026-11-16)
 
 | Component | Definition |
 |---|---|
 | `IncomeHero` | **Income received (month)** = `SUM(amount)` from `payment_records` where `status = 'completed'` AND `payment_type IN ('client_payment','company_income')` AND `payment_date` falls in the selected month. **Cash basis, received — not revenue, not profit.** |
-| `StatTile: Expenses (paid)` | Money that actually left accounts in the month. **Canonical source must be settled first** — see §9.1 (`payment_records.company_expense` rows vs the separate `company_expenses` table; both exist and can overlap via `company_expenses.payment_id`). Until settled, this tile shows a *defined* source only. |
-| `StatTile: Remaining` | Income received − Expenses paid, **same month, cash basis**. It is a flow delta — **not** profit and **not** the cash balance. |
+| `StatTile: Expenses (paid)` | Money that actually left accounts in the month. Canonical source **confirmed 2026-11-16**: the `payment_records` ledger (rows typed `company_expense` / `editor_payment`, `status = 'completed'`, `payment_date` in month). `company_expenses` remains the categorized log (categories, receipts) linked by `payment_id` and is **never** summed alongside the ledger. |
+| `StatTile: Profit (received − paid)` | Income received − Expenses paid, **same month, cash basis** — the owner's definition: "profit coming to pockets" (revenue − expenses, realized). It is a flow delta and is **never** merged with the cash balance (a stock). |
 | `StatTile: Cash balance` | `SUM(financial_accounts.current_balance) where is_active` — a **stock** ("where we stand today"), never merged into flow figures; shown as-of-now regardless of the selected month, with an explicit "as of today" label. |
 | `StatTile: Receivables` [proposed] | Invoiced money not yet collected: `invoices` in `sent`/`partially_paid`/`overdue`, minus completed payments allocated to them (`payment_allocations`). Never called "income". |
 | `TransactionRow` | Tinted icon tile by `payment_type` (`client_payment`/`company_income` green · `company_expense`/`editor_payment` red · `transfer`/`founder_transaction`/`other` neutral) · label (`description`, else the type's label) · date caption · signed `Amount`: `+` green for income types, `−` red for outflow types, **no sign and neutral styling for `transfer`** (internal movement between the company's own accounts — excluded from all income/expense totals). Status chip when ≠ `completed` (`Pending`, `Failed`, `Refunded`). |
@@ -63,9 +63,9 @@ goal is progressing. Built on the house financial-safety rules (`AGENTS.md` → 
 - **Add transaction** → validated form (`amount > 0`, type required); duplicate guard warns when an
   identical (type, amount, date, account) row exists; on success invalidate `payment_records`,
   tiles, and the goal (if a contribution is attached later).
-- **Balance updates are explicit, not implicit**: `financial_accounts.current_balance` is
-  app-managed (no triggers). Recording a transaction does **not** silently move balances in v1 —
-  see §9.2 before any auto-update behavior is built.
+- **Balance updates are atomic (confirmed 2026-11-16):** recording a transaction inserts the
+  record and applies the `current_balance` delta in one SQL transaction; reversals apply the
+  inverse. `current_balance` stays app-managed (no triggers) — the service layer owns it.
 - **Correct entry** → confirm dialog explaining that a reversal record will be created and the
   original kept; the list shows both, linked by reference.
 - **Row tap** → detail sheet (mobile) / opens in the detail panel (desktop).
@@ -109,18 +109,17 @@ original currency code next to the amount (`₹` assumed only for INR, per `DESI
 
 ## 9. Dependencies & open questions (owner confirmation required before build)
 
-1. **Canonical expense source** — `payment_records` rows typed `company_expense` vs the
-   `company_expenses` table (which can itself link to a `payment_records` row via `payment_id`).
-   Counting both would double-count the same outflow. Proposal: the transaction **ledger** is
-   `payment_records` (single source for flow aggregates), while `company_expenses` remains the
-   operational expense log (categories, receipts) linked by `payment_id`; the Expenses tile counts
-   completed ledger rows only. Needs explicit confirmation.
-2. **Account balance update flow** — `current_balance` is app-managed with no trigger. Proposal: a
-   service-layer SQL transaction that inserts the record and applies the balance delta atomically
-   (and refuses rows without a valid account for balance-affecting types). Decide before the
-   add-transaction flow ships.
-3. **"Remaining" definition** — cash-basis income − expenses for the month (proposed). Confirm;
-   rename the tile if the owner prefers a different word (e.g., "Net (received − paid)").
+1. **Canonical expense source — RESOLVED (2026-11-16):** the ledger `payment_records` is the single
+   source for flow aggregates; `company_expenses` remains the operational expense log (categories,
+   receipts) linked by `payment_id` and is never summed alongside ledger rows. The Expenses tile
+   counts completed ledger rows only.
+2. **Account balance update flow — RESOLVED (2026-11-16):** atomic auto-update — a service-layer SQL
+   transaction inserts the record and applies the balance delta together (refusing balance-affecting
+   rows without a valid account); reversals apply the inverse delta. Lands with the
+   add-transaction flow.
+3. **"Remaining" definition — RESOLVED (2026-11-16):** the owner defines it as profit coming to
+   pockets (revenue − expenses). Implemented as income received − expenses paid (cash basis), tile
+   labeled **"Profit (received − paid)"**.
 4. **`founder_transaction` treatment** — excluded from income/expense totals (proposed); shown as
    neutral rows in the list, with a founders-view (drawings/contributions) as a later addition.
 5. **Receivables tile** — proposed inclusion (§4); confirm scope (invoices only, or also un-invoiced

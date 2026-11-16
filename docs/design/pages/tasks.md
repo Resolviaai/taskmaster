@@ -31,8 +31,8 @@ icon button (sheet) — chips stay focused on time buckets, which is how the fou
   horizontally; FAB bottom-right.
 - **Tablet (768–1023px)** — centered 720px list; chips fully visible.
 - **Desktop (≥ 1024px)** — sidebar replaces bottom nav; two-pane: list (max 720) on the left,
-  **selected task detail as a right panel** (instead of the mobile bottom sheet). Board/kanban is
-  explicitly **not** in v1 (see §9).
+  **selected task detail as a right panel** (instead of the mobile bottom sheet). **View toggle:
+  List | Board** — the kanban board is included in v1 (owner decision 2026-11-16).
 
 ## 4. Components
 
@@ -69,7 +69,7 @@ icon button (sheet) — chips stay focused on time buckets, which is how the fou
 |---|---|
 | < 768 | Reference layout: chips scroll, stacked rows, FAB, detail as bottom sheet |
 | 768–1023 | Centered 720px list; detail still a sheet |
-| ≥ 1024 | Sidebar + two-pane (list + persistent detail panel); FAB → "New task" primary button in the list header; no kanban in v1 |
+| ≥ 1024 | Sidebar + two-pane (list + persistent detail panel); FAB → "New task" primary button in the list header; view toggle List \| Board (board included in v1) |
 
 ## 7. Loading / empty / error states
 
@@ -119,7 +119,9 @@ ships, rows cannot display client context and the mock is not implementable as s
    ("why"), and an escalation badge. Phase 3 additive migration must store: numeric score, AI
    recommendation **separately from** the founder's decision, override audit, escalation state.
    The visual pill set (§2.6 mapping) does not change.
-3. **Kanban/board view** — deferred beyond v1 (desktop list + detail panel first).
+3. **Kanban/board view — included in v1 (owner decision 2026-11-16).** Board columns map to task
+   statuses (Inbox · To do · In progress · Blocked/Waiting · Done); dragging a card updates
+   `status` and appends a `task_activity` event.
 4. **Save-on-change vs explicit Save** in the detail (§5) — pick one pattern at implementation.
 5. **Assignee model** — both founders see all org tasks; `task_assignees` supports future members.
    Default the assignee to the creator in quick-add? (owner preference).

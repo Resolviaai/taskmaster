@@ -17,8 +17,8 @@ unread notifications. Every element is an entry point into the module that owns 
 1. **Header** — hamburger (module drawer) · greeting + one-line subtitle · bell (unread dot) · avatar.
 2. **Today's Focus** hero banner — the one thing to act on first (sage gradient + illustration).
 3. **Stat tiles** 2×2 — open Tasks · active Projects · active Clients · Income received (this month).
-4. **Today** section — tasks due today **plus an overdue strip above it** (product requirement; the
-   overdue strip is *not* in the reference — flagged as [proposed] addition).
+4. **Today** section — tasks due today **plus an overdue strip above it** (owner-confirmed
+   2026-11-16; not in the reference but product-required).
 5. **Upcoming** (next 7 days) — compact deadline list [below the reference fold; proposed order].
 6. **Active projects** — top 3 by priority with progress.
 7. **Recent transactions** — last 5 records (read-only).
@@ -43,13 +43,13 @@ be reordered after real usage.
 |---|---|
 | `AppHeader` (variant A) | Circular hamburger opens the module drawer (More-sheet content in a left drawer on desktop it is always visible instead). Bell shows an unread dot (`notifications.read_at IS NULL` count > 0); tap → Notifications. Avatar → profile menu. Greeting: time-aware, first name from `profiles.full_name`. |
 | `FocusBanner` (HeroCard) | `radius-lg` sage gradient + illustration, white text, trailing circular light button. Content: highest-urgency actionable item (see §9 open question for the exact selection rule). Whole banner navigates to the target (task/project/goal). |
-| `StatTile` ×4 | Icon tile (36px, tinted: brand-100 green, amber, teal, green) + `metric` number (`tabular-nums`) + muted label. Whole tile navigates: Tasks · Projects · Clients · Finance. Income tile label must be explicit: **"Income received (month)"** — never bare "Income". |
-| `OverdueStrip` [proposed] | Slim red-tinted bar: "3 tasks overdue" + chevron; links to Tasks pre-filtered to Overdue. |
+| `StatTile` ×4 | Icon tile (36px, tinted: green-100 green, amber, teal, green) + `metric` number (`tabular-nums`) + muted label. Whole tile navigates: Tasks · Projects · Clients · Finance. Income tile label must be explicit: **"Income received (month)"** — never bare "Income". |
+| `OverdueStrip` (confirmed) | Slim red-tinted bar: "3 tasks overdue" + chevron; links to Tasks pre-filtered to Overdue. |
 | `TaskRow` | Circle checkbox · title (`body` 600) · meta line: calendar icon + relative date ("Today 6:00 PM", "Nov 13") · trailing `PriorityPill`. Checkbox toggles completion (see §5). Tap → task detail. |
 | `ProjectRow` | Client monogram or project icon tile · project name · `StatusBadge` · `ProgressBar` with right-aligned caption "8/12 deliverables" (§ caption, `tabular-nums`). |
 | `TransactionRow` | Tinted icon tile by type (§8) · label (`description`, else type label) · date caption · signed `Amount` (`+ ₹…` green / `− ₹…` red; transfers shown neutral, no sign). |
 | `GoalCard` | Target icon tile · goal title · `ProgressBar` + caption "₹X of ₹Y" · tap → Money Goals. |
-| `FAB` / `BottomNav` | Per `DESIGN-SYSTEM.md` §7/§8.5. FAB opens `QuickAddSheet`. |
+| `FAB` / `BottomNav` | Per `DESIGN-SYSTEM.md` §7/§9. FAB opens `QuickAddSheet`. |
 
 ## 5. Interactions
 
@@ -111,13 +111,17 @@ timezone (**Asia/Kolkata**). Amounts are `numeric` → strings; all aggregates c
 `tasks` has no client/project link column yet (audit finding F5, deferred additive migration). Until it
 ships, rows show task-type/due/assignee only. See `pages/tasks.md` §9.
 
-## 9. Open questions (owner)
+## 9. Decisions & remaining questions
+
+Resolved 2026-11-16:
+
+- **Overdue strip** — confirmed as a visible strip (§2.4).
+- **Income tile** — confirmed: completed `client_payment` + `company_income` in the month, cash
+  basis; transfers and founder transactions excluded.
+
+Still open (minor — decide at implementation):
 
 1. **Focus banner selection rule** — proposed: (a) if overdue tasks exist → "N tasks overdue", else
    (b) the next due task today/urgent, else (c) the active money goal, else a calm default
-   ("All clear — plan your day"). Confirm.
-2. **Overdue strip placement** (§2.4) — accept as a visible strip, or fold overdue into the Today list
-   with red dates only?
-3. **Income tile** — confirm the "Income received (month)" definition (completed client_payment +
-   company_income in the month, cash basis). Transfers and founder transactions excluded.
-4. **Section order below the fold** (§2 items 5–8) — confirm after first real usage.
+   ("All clear — plan your day").
+2. **Section order below the fold** (§2 items 5–8) — confirm after first real usage.

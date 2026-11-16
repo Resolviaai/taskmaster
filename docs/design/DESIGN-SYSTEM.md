@@ -5,7 +5,7 @@
 Documentation-only phase — no UI implementation has adopted these tokens yet.
 
 **Precedence:** `BUILD-BRIEF.md` governs *what* the product does; this file governs *how it looks and behaves*.
-Where the reference image is silent (desktop layout, dark mode, extra modules), this file proposes — marked **[proposed]** — and the owner confirms before it becomes binding.
+Where the reference image is silent (extra modules beyond the four screens), this file proposes — marked **[proposed]** — and the owner confirms before it becomes binding. Desktop layout, dark mode, and all other open items were confirmed by the owner on 2026-11-16 (§15 decisions log).
 
 ---
 
@@ -84,7 +84,7 @@ Where the reference image is silent (desktop layout, dark mode, extra modules), 
 | DB status (text + CHECK) | Pill style |
 |---|---|
 | clients `active` / projects `active` / goals `active` | green-100 bg · green-800 text |
-| clients `prospect` | amber-100 · amber-600 (chip label: "Pipeline" — mapping to confirm) |
+| clients `prospect` | amber-100 · amber-600 (chip label "Pipeline" — owner-confirmed 2026-11-16; reads status `prospect`) |
 | clients `paused` / projects `on_hold` / goals `paused` | surface-muted bg · text-secondary |
 | clients `completed` / projects `completed` / goals `completed` | green-100 · green-700 |
 | clients `lost` / projects `cancelled` / goals `cancelled` | red-100 · red-600 |
@@ -113,8 +113,8 @@ Future AI prioritization (BUILD-BRIEF §5, P0–P4) maps onto these labels in th
 
 ## 3. Typography
 
-**Family:** `Plus Jakarta Sans` (closest match to the reference: geometric-humanist, softly rounded, friendly-bold). Fallbacks: `Manrope → system-ui → Segoe UI → Roboto → sans-serif`.
-Self-hosted via `@fontsource/plus-jakarta-sans` at build time — **no CDN font loading** (reliability rule). Owner confirmation of this family is an open decision.
+**Family:** `Inter` (owner-confirmed 2026-11-16; ships native `tabular-nums`). Fallbacks: `system-ui → Segoe UI → Roboto → sans-serif`.
+Self-hosted via `@fontsource/inter` at build time — **no CDN font loading** (reliability rule).
 
 | Role | Size / line | Weight | Notes |
 |---|---|---|---|
@@ -231,18 +231,18 @@ h-48–52, `radius-sm` (12), `surface` bg, `border-hairline` border; label 13/60
 
 ### Mobile (< 768px) — from the reference
 - **Bottom tab bar**: 5 slots — Home, Tasks, Clients, Finance, **More (grid)**. White bar, hairline top, safe-area padding; active slot = `green-900` squircle pill (`radius-md`, ~56×36) with white glyph + `shadow-brand`; inactive = dark gray-green outline glyph.
-- **More** opens a bottom sheet: grid (3–4 per row) of the remaining modules with icon tiles + 11px labels, grouped Overview/Operations/Business/System.
+- **More** opens a bottom sheet: grid (3–4 per row) of the remaining modules with icon tiles + 11px labels, grouped Overview / Work / Business / Communication / System (same groups as the desktop sidebar).
 - **FAB** floats above the bar on Dashboard + Tasks (quick capture), right-aligned, 16px margin.
 - **Header variant A (Dashboard)**: circular icon button (menu) left; bell (with unread dot) + avatar right.
 - **Header variant B (module pages)**: H1 title + one-line subtitle left; 1–2 circular icon actions right (search, filter/add/calendar).
 - Back = system gesture + in-page back arrow on detail screens.
 
-### Desktop (≥ 1024px) — **[proposed]**, reference is silent
-- **Left sidebar** (260px, `surface` bg, hairline right): grouped sections Overview / Operations / Business / System; active item = `green-900` pill with white text (same language as mobile active pill); FAB replaced by a persistent "Quick add" primary button at the sidebar foot.
+### Desktop (≥ 1024px) — **confirmed 2026-11-16** (the reference is silent on desktop)
+- **Left sidebar** (260px, `surface` bg, hairline right): grouped sections **Overview · Work · Business · Communication · System** (owner-confirmed); active item = `green-900` pill with white text (same language as mobile active pill); FAB replaced by a persistent "Quick add" primary button at the sidebar foot.
 - **Topbar**: contextual page title area, global search (⌘K), bell, avatar.
 - **Content**: max-width 1200 centered; data views upgrade to tables/kanban (per page specs).
 
-### Mapping of 18 modules → nav slots **[proposed, confirm]**
+### Mapping of 18 modules → nav slots **(confirmed 2026-11-16)**
 - Fixed slots: Dashboard (Home), Tasks, Clients, Finance.
 - More sheet: Projects, Editors, Workflows, Shared Inbox, Resources, Voice Notes, Client Sharing, Vault, Money Goals, Team, Notifications, Availability, Knowledge, AI Assistant, Settings.
 
@@ -263,8 +263,8 @@ Universal: touch targets ≥44px; tables never scroll horizontally on mobile (be
 
 ## 11. Light & dark mode principles
 
-- **Light is the primary and reference-verified mode.** Dark mode is **[proposed]** — not shown in the reference; owner confirms before implementation.
-- Dark palette (proposed): `bg #0F1A13`, `surface #16241B`, `surface-muted #1C2B20`, `border rgba(255,255,255,0.08)`, text `#EDF3EA` / `#A7B5A8`; brand surfaces stay deep green (`green-900` unchanged), accents shift to `green-300/400`, semantic tints recomputed for AA on dark. Never pure black.
+- **Both themes ship from day one (owner decision 2026-11-16).** Light is the primary, reference-verified mode; every screen is built and verified in light **and** dark together — dark is never a deferred polish pass.
+- Dark palette (day-one ready): `bg #0F1A13`, `surface #16241B`, `surface-muted #1C2B20`, `border rgba(255,255,255,0.08)`, text `#EDF3EA` / `#A7B5A8`; brand surfaces stay deep green (`green-900` unchanged), accents shift to `green-300/400`, semantic tints recomputed for AA on dark. Never pure black.
 - Implementation: class-based (`darkMode: ['class']`, already configured), toggle in Settings; OS preference respected on first run.
 - Charts/illustrations get dark variants (brighter strokes, reduced fill opacity); tinted tiles swap to translucent color-mix backgrounds.
 
@@ -311,10 +311,21 @@ Nothing decorative: every animation communicates state change (PRODUCT-SPEC §7:
 
 ---
 
-## 15. Open decisions (owner)
+## 15. Decisions log (owner-confirmed 2026-11-16)
 
-1. Confirm typeface: `Plus Jakarta Sans` (proposed) — or another preference.
-2. Confirm the 18-module → nav-slot mapping (§9).
-3. Confirm dark mode now or later (§11).
-4. Confirm finance metric definitions used by the Dashboard/Finance hero (cash-basis income; "Remaining" = income − expenses of the period) — required before those numbers render (financial-safety rule: no conflation of revenue/profit/cash/receivables).
-5. Confirm `urgent` priority pill treatment (filled red) and the proposed overdue strip on Dashboard/Tasks (product-required additions not present in the reference).
+All open decisions from v1.0 are resolved:
+
+| Decision | Outcome |
+|---|---|
+| Typeface | **Inter** (self-hosted) — replaces the proposed Plus Jakarta Sans |
+| Mobile nav slots | Home · Tasks · Clients · Finance · More, per the reference — confirmed |
+| Dark mode | **Both themes from day one** — every screen ships light + dark |
+| Finance "Remaining" | Owner defines it as **profit coming to pockets (revenue − expenses)**; implemented as income received − expenses paid (cash basis), tile labeled **"Profit (received − paid)"** — never merged with the cash balance |
+| Expense canonical source | **`payment_records` ledger** is canonical for flow aggregates; `company_expenses` stays the categorized log (categories, receipts) — never double-counted |
+| Account balances | **Atomic auto-update** — one SQL transaction inserts the record and applies the balance delta; reversals reverse it |
+| Overdue strip | **Yes** — visible strip on Dashboard and Tasks |
+| Client logos | **Monograms only** in v1 |
+| Desktop sidebar groups | **Overview · Work · Business · Communication · System** — confirmed |
+| AI prioritization | **Phase 3** per BUILD-BRIEF §5 (rule-based priority first) |
+| Tasks board | **Kanban board included in v1** (desktop) |
+| "Pipeline" chip | Keep the label "Pipeline", reading DB status `prospect` |

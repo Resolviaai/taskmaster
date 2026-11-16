@@ -99,10 +99,11 @@ prospect → paused → completed → lost`, alphabetical within groups; counts 
 
 ## 9. Dependencies & open questions
 
-1. **"Pipeline" chip label** — DB has no `pipeline` status; the chip reads `prospect`. Confirm the
-   label (already flagged in `DESIGN-SYSTEM.md` §2.5).
-2. **Client logos** — monogram-only in v1 (per the reference, no upload flow). If real logos are
-   wanted later: `attachments` storage bucket exists; needs a URL column (additive migration).
+1. **"Pipeline" chip label — RESOLVED (2026-11-16):** keep the label "Pipeline"; it reads DB status
+   `prospect` (no `pipeline` value exists).
+2. **Client logos — RESOLVED (2026-11-16):** monograms only in v1 (per the reference, no upload
+   flow). If real logos are wanted later: `attachments` storage bucket exists; needs a URL column
+   (additive migration).
 3. **Outstanding (invoiced) figure on detail** — proposed definition above (invoiced − allocated for
    open invoices). Confirm before it renders anywhere (financial-safety rule).
 4. **Where does Money Goal / client value tracking live** — out of scope here; Finance owns money.
