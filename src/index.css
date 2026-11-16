@@ -1,0 +1,148 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Design tokens (light) — source of truth: docs/design/DESIGN-SYSTEM.md §2.
+ * Dark values (§11): never pure black; brand anchor green-900 stays;
+ * accents shift to green-300/400; tints recomputed as translucent fills for AA.
+ */
+:root {
+  --background: #f6f7f2;
+  --foreground: #17241b;
+  --card: #ffffff;
+  --card-foreground: #17241b;
+  --popover: #ffffff;
+  --popover-foreground: #17241b;
+
+  /* Primary = green-900 brand anchor (buttons, active nav pill) */
+  --primary: #1d3b2a;
+  --primary-foreground: #ffffff;
+
+  /* surface-muted: inactive chips, neutral icon tiles, table zebra */
+  --secondary: #f1f3ec;
+  --secondary-foreground: #17241b;
+  --muted: #f1f3ec;
+  --muted-foreground: #55645a;
+
+  /* text-muted (dates, counts, hints) and text-disabled */
+  --faint: #8b958b;
+  --disabled: #b9c1b8;
+
+  /* green-100 tint: active chips, tinted icon tiles, "View All" actions */
+  --accent: #e2f0df;
+  --accent-foreground: #1f5535;
+
+  --destructive: #d64545;
+  --destructive-foreground: #ffffff;
+
+  --border: #e7eae2;
+  --input: #e7eae2;
+  --ring: #78bd7e; /* green-400 focus ring */
+
+  --surface: #ffffff;
+  --surface-muted: #f1f3ec;
+
+  /* radius-md — standard cards; see tailwind radius tokens for the full scale */
+  --radius: 16px;
+
+  /* Status / priority pill tints (§2.5, §2.6) */
+  --pill-success-bg: #e2f0df;
+  --pill-success-text: #1f5535;
+  --pill-completed-bg: #e2f0df;
+  --pill-completed-text: #27693d;
+  --pill-warn-bg: #fbf0d7;
+  --pill-warn-text: #c08a2d;
+  --pill-muted-bg: #f1f3ec;
+  --pill-muted-text: #55645a;
+  --pill-danger-bg: #fae3e3;
+  --pill-danger-text: #d64545;
+  --pill-info-bg: #ddf0ee;
+  --pill-info-text: #2e8f87;
+  --pill-solid-bg: #d64545;
+  --pill-solid-text: #ffffff;
+}
+
+.dark {
+  --background: #0f1a13;
+  --foreground: #edf3ea;
+  --card: #16241b;
+  --card-foreground: #edf3ea;
+  --popover: #16241b;
+  --popover-foreground: #edf3ea;
+
+  /* Primary = green-600 on dark for visibility (documented choice, §15) */
+  --primary: #338a4d;
+  --primary-foreground: #ffffff;
+
+  --secondary: #1c2b20;
+  --secondary-foreground: #edf3ea;
+  --muted: #1c2b20;
+  --muted-foreground: #a7b5a8;
+
+  --faint: #7f8d80;
+  --disabled: #5a6a5c;
+
+  --accent: rgba(76, 169, 100, 0.16);
+  --accent-foreground: #a5d1a0;
+
+  --destructive: #d64545;
+  --destructive-foreground: #ffffff;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.08);
+  --ring: #78bd7e;
+
+  --surface: #16241b;
+  --surface-muted: #1c2b20;
+
+  --pill-success-bg: rgba(76, 169, 100, 0.16);
+  --pill-success-text: #a5d1a0;
+  --pill-completed-bg: rgba(76, 169, 100, 0.16);
+  --pill-completed-text: #78bd7e;
+  --pill-warn-bg: rgba(192, 138, 45, 0.2);
+  --pill-warn-text: #ddaf5c;
+  --pill-muted-bg: #1c2b20;
+  --pill-muted-text: #a7b5a8;
+  --pill-danger-bg: rgba(214, 69, 69, 0.2);
+  --pill-danger-text: #f08a8a;
+  --pill-info-bg: rgba(46, 143, 135, 0.2);
+  --pill-info-text: #7cc8c0;
+  --pill-solid-bg: #d64545;
+  --pill-solid-text: #ffffff;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  ::selection {
+    @apply bg-green-200 text-green-900;
+  }
+}
+
+@layer utilities {
+  /* Sage "Today's Focus" banner gradient (§2.4) */
+  .sage-banner {
+    background-image: linear-gradient(135deg, #a9c5a0 0%, #7ea878 100%);
+  }
+
+  /* Brand progress fill gradient (§2.4) */
+  .progress-fill {
+    background-image: linear-gradient(90deg, #4ca964 0%, #338a4d 100%);
+  }
+
+  /* Safe-area padding for bottom nav (§10) */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
