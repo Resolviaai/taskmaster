@@ -5,23 +5,18 @@ This folder holds the visual sources the design system and page specs are derive
 Dashboard · Tasks · Clients · Finance. It is the visual source of truth for `DESIGN-SYSTEM.md` and
 `docs/design/pages/*`.
 
-## ⚠ Status of the primary reference file
+## Status of the primary reference file
 
-The image was visible in the working conversation but **the file itself was not received on disk**
-(it is not in the upload staging area or the repo). All descriptions below were documented from the
-image while it was visible. To make the reference permanent for future sessions:
-
-> **Owner action:** save the four-screen image as
-> `docs/design/references/reference-four-screens.png`
-> (any name of that shape works; update the inventory row below).
-
-Until then, the text descriptions below are the durable record.
+**Archived ✓** — the owner saved the original image as `reference-four-screens.jpeg` in this folder
+(2026-11-16). The screen-by-screen descriptions below were documented from the image while it was
+visible in the working conversation (the file initially did not persist to disk); they remain a quick
+textual index, but the image itself is now the canonical reference.
 
 ## Inventory
 
 | File / source | Covers | Status |
 |---|---|---|
-| *(pending)* `reference-four-screens.png` | Dashboard · Tasks · Clients · Finance, mobile light mode | **Not archived yet — owner to save** |
+| `reference-four-screens.jpeg` | Dashboard · Tasks · Clients · Finance, mobile light mode | **Archived 2026-11-16 (owner-saved)** |
 | Text descriptions in this file (§ Reference breakdown) | Same four screens, described screen-by-screen | Written 2026-11-15 from the visible image |
 | `docs/design/DESIGN-SYSTEM.md` | Tokenized interpretation (colors, type, spacing, components) | Derived from the above |
 
