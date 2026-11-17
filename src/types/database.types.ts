@@ -267,6 +267,45 @@ export type Database = {
         }
         Relationships: []
       }
+      project_deliverables: {
+        Row: {
+          id: string
+          organization_id: string
+          project_id: string
+          title: string
+          description: string | null
+          status: string | null
+          due_at: string | null
+          delivered_at: string | null
+          storage_path: string | null
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          project_id: string
+          title: string
+          description?: string | null
+          status?: string | null
+          due_at?: string | null
+          delivered_at?: string | null
+          storage_path?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          project_id?: string
+          title?: string
+          description?: string | null
+          status?: string | null
+          due_at?: string | null
+          delivered_at?: string | null
+          storage_path?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       clients: {
         Row: {
           id: string
