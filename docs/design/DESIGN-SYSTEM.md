@@ -231,15 +231,15 @@ h-48–52, `radius-sm` (12), `surface` bg, `border-hairline` border; label 13/60
 
 ### Mobile (< 768px) — from the reference
 - **Bottom tab bar**: 5 slots — Home, Tasks, Clients, Finance, **More (grid)**. White bar, hairline top, safe-area padding; active slot = `green-900` squircle pill (`radius-md`, ~56×36) with white glyph + `shadow-brand`; inactive = dark gray-green outline glyph.
-- **More** opens a bottom sheet: grid (3–4 per row) of the remaining modules with icon tiles + 11px labels, grouped Overview / Work / Business / Communication / System (same groups as the desktop sidebar).
-- **FAB** floats above the bar on Dashboard + Tasks (quick capture), right-aligned, 16px margin.
-- **Header variant A (Dashboard)**: circular icon button (menu) left; bell (with unread dot) + avatar right.
+- **More** opens a bottom sheet: grid (3–4 per row) of the remaining modules with icon tiles + 11px labels, grouped Overview / Work / Business / Communication / System (same groups as the desktop sidebar). **Shipped v1**: the sheet carries a footer row with the theme toggle + sign out.
+- **FAB** floats above the bar on Dashboard + Tasks (quick capture), right-aligned, 16px margin. **Shipped v1**: the FAB and the sidebar's "Quick add" both navigate to `/tasks?quick-add=1` — the QuickAddSheet itself ships with the Tasks module.
+- **Header variant A (Dashboard)**: circular icon button (menu) left; bell (with unread dot) + avatar right. **Shipped v1**: variant A is page-owned on mobile — the page header renders the greeting/subtitle, and its menu button opens the shell's More sheet (no separate module drawer). At ≥ md the shell topbar owns title/bell/avatar and pages keep a plain greeting heading.
 - **Header variant B (module pages)**: H1 title + one-line subtitle left; 1–2 circular icon actions right (search, filter/add/calendar).
 - Back = system gesture + in-page back arrow on detail screens.
 
 ### Desktop (≥ 1024px) — **confirmed 2026-11-16** (the reference is silent on desktop)
 - **Left sidebar** (260px, `surface` bg, hairline right): grouped sections **Overview · Work · Business · Communication · System** (owner-confirmed); active item = `green-900` pill with white text (same language as mobile active pill); FAB replaced by a persistent "Quick add" primary button at the sidebar foot.
-- **Topbar**: contextual page title area, global search (⌘K), bell, avatar.
+- **Topbar**: contextual page title area, global search (⌘K), bell, avatar. **Shipped v1**: title + unread bell + account avatar live; search renders as a disabled affordance until ⌘K ships. The sidebar foot carries the persistent "Quick add" primary button plus the theme toggle (light/dark — both themes ship from day one, §11).
 - **Content**: max-width 1200 centered; data views upgrade to tables/kanban (per page specs).
 
 ### Mapping of 18 modules → nav slots **(confirmed 2026-11-16)**
