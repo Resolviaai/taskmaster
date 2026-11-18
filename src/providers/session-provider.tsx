@@ -43,6 +43,15 @@ export interface UseSessionResult extends SessionSnapshot {
 
 const PROFILE_COLUMNS = 'id,full_name,email,avatar_url,phone,created_at,updated_at';
 const BOOT_SAFETY_TIMEOUT_MS = 10_000;
+const LOAD_USER_MAX_ATTEMPTS = 3;
+const RESUME_IDLE_MS = 90_000;
+const RESUME_SETTLE_MS = 500;
+
+function refetchErroredQueries(): void {
+  void queryClient.refetchQueries({
+    predicate: (query) => query.state.status === 'error',
+  });
+}
 
 export const SessionContext = React.createContext<UseSessionResult | null>(null);
 
@@ -69,90 +78,105 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const userId = user?.id ?? null;
 
   const loadUserData = React.useCallback(async (targetUserId: string, seq: number): Promise<void> => {
-    try {
-      const [profileResult, membershipResult] = await Promise.all([
-        supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', targetUserId).maybeSingle(),
-        supabase
-          .from('organization_members')
-          .select('organization_id,status,organizations(*)')
-          .eq('user_id', targetUserId)
-          .eq('status', 'active')
-          .limit(1)
-          .maybeSingle(),
-      ]);
-
-      if (seq !== fetchSeq.current) return;
-
-      const nextProfile: ProfileRow | null = profileResult.error
-        ? null
-        : ((profileResult.data as ProfileRow | null) ?? null);
-      const membership = membershipResult.error ? null : (membershipResult.data ?? null);
-      const rawOrg = membership?.organizations ?? null;
-      const nextOrg: OrganizationRow | null = Array.isArray(rawOrg)
-        ? ((rawOrg[0] as OrganizationRow | undefined) ?? null)
-        : (rawOrg as OrganizationRow | null);
-
-      if (profileResult.error) {
-        console.error('[session-provider] profile fetch failed:', profileResult.error.message);
-      }
-      if (membershipResult.error) {
-        console.error('[session-provider] membership fetch failed:', membershipResult.error.message);
-      }
-
-      let nextMembers: ProfileRow[] = nextProfile ? [nextProfile] : [];
-
-      if (nextOrg) {
-        const membersResult = await supabase
-          .from('organization_members')
-          .select('user_id')
-          .eq('organization_id', nextOrg.id)
-          .eq('status', 'active');
+    for (let attempt = 1; attempt <= LOAD_USER_MAX_ATTEMPTS; attempt++) {
+      try {
+        const [profileResult, membershipResult] = await Promise.all([
+          supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', targetUserId).maybeSingle(),
+          supabase
+            .from('organization_members')
+            .select('organization_id,status,organizations(*)')
+            .eq('user_id', targetUserId)
+            .eq('status', 'active')
+            .limit(1)
+            .maybeSingle(),
+        ]);
 
         if (seq !== fetchSeq.current) return;
 
-        if (membersResult.error) {
-          console.error('[session-provider] org members fetch failed:', membersResult.error.message);
-        } else {
-          const memberIds = Array.from(
-            new Set([
-              ...(membersResult.data ?? []).map((row) => row.user_id),
-              ...(nextProfile ? [nextProfile.id] : []),
-            ]),
-          );
+        // Transient failure during cold boot / mobile wake: retry before settling with null org.
+        if ((profileResult.error || membershipResult.error) && attempt < LOAD_USER_MAX_ATTEMPTS) {
+          await new Promise((resolve) => window.setTimeout(resolve, attempt === 1 ? 500 : 1500));
+          if (seq !== fetchSeq.current) return;
+          continue;
+        }
 
-          if (memberIds.length > 0) {
-            const profilesResult = await supabase
-              .from('profiles')
-              .select(PROFILE_COLUMNS)
-              .in('id', memberIds);
+        const nextProfile: ProfileRow | null = profileResult.error
+          ? null
+          : ((profileResult.data as ProfileRow | null) ?? null);
+        const membership = membershipResult.error ? null : (membershipResult.data ?? null);
+        const rawOrg = membership?.organizations ?? null;
+        const nextOrg: OrganizationRow | null = Array.isArray(rawOrg)
+          ? ((rawOrg[0] as OrganizationRow | undefined) ?? null)
+          : (rawOrg as OrganizationRow | null);
 
-            if (seq !== fetchSeq.current) return;
+        if (profileResult.error) {
+          console.error('[session-provider] profile fetch failed:', profileResult.error.message);
+        }
+        if (membershipResult.error) {
+          console.error('[session-provider] membership fetch failed:', membershipResult.error.message);
+        }
 
-            if (profilesResult.error) {
-              console.error(
-                '[session-provider] org member profiles fetch failed:',
-                profilesResult.error.message,
-              );
-            } else if (profilesResult.data && profilesResult.data.length > 0) {
-              nextMembers = sortProfiles(profilesResult.data as ProfileRow[]);
+        let nextMembers: ProfileRow[] = nextProfile ? [nextProfile] : [];
+
+        if (nextOrg) {
+          const membersResult = await supabase
+            .from('organization_members')
+            .select('user_id')
+            .eq('organization_id', nextOrg.id)
+            .eq('status', 'active');
+
+          if (seq !== fetchSeq.current) return;
+
+          if (membersResult.error) {
+            console.error('[session-provider] org members fetch failed:', membersResult.error.message);
+          } else {
+            const memberIds = Array.from(
+              new Set([
+                ...(membersResult.data ?? []).map((row) => row.user_id),
+                ...(nextProfile ? [nextProfile.id] : []),
+              ]),
+            );
+
+            if (memberIds.length > 0) {
+              const profilesResult = await supabase
+                .from('profiles')
+                .select(PROFILE_COLUMNS)
+                .in('id', memberIds);
+
+              if (seq !== fetchSeq.current) return;
+
+              if (profilesResult.error) {
+                console.error(
+                  '[session-provider] org member profiles fetch failed:',
+                  profilesResult.error.message,
+                );
+              } else if (profilesResult.data && profilesResult.data.length > 0) {
+                nextMembers = sortProfiles(profilesResult.data as ProfileRow[]);
+              }
             }
           }
         }
-      }
 
-      loadedForUserRef.current = nextOrg ? targetUserId : null;
-      setProfile(nextProfile);
-      setOrganization(nextOrg);
-      setOrgMembers(nextMembers);
-      setDataLoading(false);
-    } catch (cause: unknown) {
-      if (seq !== fetchSeq.current) return;
-      console.error(
-        '[session-provider] user data fetch failed:',
-        cause instanceof Error ? cause.message : 'unknown',
-      );
-      loadedForUserRef.current = null;
-      setDataLoading(false);
+        loadedForUserRef.current = nextOrg ? targetUserId : null;
+        setProfile(nextProfile);
+        setOrganization(nextOrg);
+        setOrgMembers(nextMembers);
+        setDataLoading(false);
+        return;
+      } catch (cause: unknown) {
+        if (seq !== fetchSeq.current) return;
+        if (attempt < LOAD_USER_MAX_ATTEMPTS) {
+          await new Promise((resolve) => window.setTimeout(resolve, attempt === 1 ? 500 : 1500));
+          if (seq !== fetchSeq.current) return;
+          continue;
+        }
+        console.error(
+          '[session-provider] user data fetch failed:',
+          cause instanceof Error ? cause.message : 'unknown',
+        );
+        loadedForUserRef.current = null;
+        setDataLoading(false);
+      }
     }
   }, []);
 
@@ -190,11 +214,21 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, next) => {
+    } = supabase.auth.onAuthStateChange((event, next) => {
       if (cancelled) return;
       window.clearTimeout(safetyTimer);
       setSession(next ?? null);
       setAuthReady(true);
+
+      // Once a fresh JWT lands, automatically heal any queries that failed
+      // during an expired-token race — deferred outside GoTrue's auth lock.
+      if ((event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') && next?.user) {
+        window.setTimeout(() => {
+          if (!cancelled) {
+            refetchErroredQueries();
+          }
+        }, 0);
+      }
     });
 
     return () => {
@@ -227,6 +261,54 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     fetchSeq.current += 1;
     const seq = fetchSeq.current;
     void loadUserData(userId, seq);
+  }, [authReady, userId, loadUserData]);
+
+  // 3. Gentle recovery after network reconnect or returning from long mobile/tab sleep.
+  React.useEffect(() => {
+    if (!authReady || !userId) return;
+
+    let hiddenAt: number | null = null;
+    let settleTimer: number | null = null;
+
+    const scheduleRecovery = (refreshStale: boolean) => {
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        settleTimer = null;
+        if (loadedForUserRef.current !== userId) {
+          fetchSeq.current += 1;
+          void loadUserData(userId, fetchSeq.current);
+        }
+        refetchErroredQueries();
+        if (refreshStale) {
+          void queryClient.refetchQueries({ type: 'active', stale: true });
+        }
+      }, RESUME_SETTLE_MS);
+    };
+
+    const handleOnline = () => scheduleRecovery(true);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
+      }
+      const idleDuration = hiddenAt !== null ? Date.now() - hiddenAt : 0;
+      hiddenAt = null;
+      if (idleDuration >= RESUME_IDLE_MS || loadedForUserRef.current !== userId) {
+        scheduleRecovery(idleDuration >= RESUME_IDLE_MS);
+      } else {
+        // Always heal any errored queries quietly on return
+        scheduleRecovery(false);
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [authReady, userId, loadUserData]);
 
   // Sign out locally so signing out on laptop never kicks out mobile (and vice versa).

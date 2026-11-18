@@ -1,4 +1,3 @@
-import { lazy } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { Compass } from 'lucide-react';
 
@@ -6,6 +5,7 @@ import { EmptyState } from '@/components/common';
 import { ErrorBoundary } from '@/components/common/error-boundary';
 import { AppShell } from '@/components/layout/app-shell';
 import { useSession } from '@/hooks/use-session';
+import { lazyWithRetry } from '@/lib/lazy-with-retry';
 import { AuthPage } from '@/pages/auth';
 import { DashboardPage } from '@/pages/dashboard';
 import logoMark from '@/assets/brand/logo-mark.png';
@@ -14,88 +14,88 @@ import logoMark from '@/assets/brand/logo-mark.png';
 /* Route-Level Code Splitting (All 18 Modules + Settings + Token Preview)     */
 /* ========================================================================== */
 
-const TasksPage = lazy(() =>
+const TasksPage = lazyWithRetry(() =>
   import('@/features/tasks/pages/tasks-page').then((m) => ({ default: m.TasksPage })),
 );
-const ClientsPage = lazy(() =>
+const ClientsPage = lazyWithRetry(() =>
   import('@/features/clients/pages/clients-page').then((m) => ({ default: m.ClientsPage })),
 );
-const ClientDetailPage = lazy(() =>
+const ClientDetailPage = lazyWithRetry(() =>
   import('@/features/clients/pages/client-detail-page').then((m) => ({
     default: m.ClientDetailPage,
   })),
 );
-const FinancePage = lazy(() =>
+const FinancePage = lazyWithRetry(() =>
   import('@/features/finance/pages/finance-page').then((m) => ({ default: m.FinancePage })),
 );
-const ProjectsPage = lazy(() =>
+const ProjectsPage = lazyWithRetry(() =>
   import('@/features/projects/pages/projects-page').then((m) => ({ default: m.ProjectsPage })),
 );
-const ProjectDetailPage = lazy(() =>
+const ProjectDetailPage = lazyWithRetry(() =>
   import('@/features/projects/pages/project-detail-page').then((m) => ({
     default: m.ProjectDetailPage,
   })),
 );
-const InboxPage = lazy(() =>
+const InboxPage = lazyWithRetry(() =>
   import('@/features/inbox/pages/inbox-page').then((m) => ({ default: m.InboxPage })),
 );
-const WorkflowsPage = lazy(() =>
+const WorkflowsPage = lazyWithRetry(() =>
   import('@/features/workflows/pages/workflows-page').then((m) => ({ default: m.WorkflowsPage })),
 );
-const EditorsPage = lazy(() =>
+const EditorsPage = lazyWithRetry(() =>
   import('@/features/editors/pages/editors-page').then((m) => ({ default: m.EditorsPage })),
 );
-const ClientSharingPage = lazy(() =>
+const ClientSharingPage = lazyWithRetry(() =>
   import('@/features/client-sharing/pages/client-sharing-page').then((m) => ({
     default: m.ClientSharingPage,
   })),
 );
-const NotificationsPage = lazy(() =>
+const NotificationsPage = lazyWithRetry(() =>
   import('@/features/notifications/pages/notifications-page').then((m) => ({
     default: m.NotificationsPage,
   })),
 );
-const ResourcesPage = lazy(() =>
+const ResourcesPage = lazyWithRetry(() =>
   import('@/features/resources/pages/resources-page').then((m) => ({ default: m.ResourcesPage })),
 );
-const VoiceNotesPage = lazy(() =>
+const VoiceNotesPage = lazyWithRetry(() =>
   import('@/features/voice-notes/pages/voice-notes-page').then((m) => ({
     default: m.VoiceNotesPage,
   })),
 );
-const MoneyGoalsPage = lazy(() =>
+const MoneyGoalsPage = lazyWithRetry(() =>
   import('@/features/money-goals/pages/money-goals-page').then((m) => ({
     default: m.MoneyGoalsPage,
   })),
 );
-const VaultPage = lazy(() =>
+const VaultPage = lazyWithRetry(() =>
   import('@/features/vault/pages/vault-page').then((m) => ({ default: m.VaultPage })),
 );
-const KnowledgePage = lazy(() =>
+const KnowledgePage = lazyWithRetry(() =>
   import('@/features/knowledge/pages/knowledge-page').then((m) => ({ default: m.KnowledgePage })),
 );
-const KnowledgeDetailPage = lazy(() =>
+const KnowledgeDetailPage = lazyWithRetry(() =>
   import('@/features/knowledge/pages/knowledge-detail-page').then((m) => ({
     default: m.KnowledgeDetailPage,
   })),
 );
-const TeamPage = lazy(() =>
+const TeamPage = lazyWithRetry(() =>
   import('@/features/team/pages/team-page').then((m) => ({ default: m.TeamPage })),
 );
-const AvailabilityPage = lazy(() =>
+const AvailabilityPage = lazyWithRetry(() =>
   import('@/features/availability/pages/availability-page').then((m) => ({
     default: m.AvailabilityPage,
   })),
 );
-const AiAssistantPage = lazy(() =>
+const AiAssistantPage = lazyWithRetry(() =>
   import('@/features/assistant/pages/assistant-page').then((m) => ({
     default: m.AiAssistantPage,
   })),
 );
-const SettingsPage = lazy(() =>
+const SettingsPage = lazyWithRetry(() =>
   import('@/features/settings/pages/settings-page').then((m) => ({ default: m.SettingsPage })),
 );
-const TokenPreview = lazy(() =>
+const TokenPreview = lazyWithRetry(() =>
   import('@/pages/token-preview').then((m) => ({ default: m.TokenPreview })),
 );
 

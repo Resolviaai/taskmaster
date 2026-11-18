@@ -3,6 +3,7 @@ import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { IconTile } from '@/components/ui/icon-tile';
+import { isChunkLoadError } from '@/lib/lazy-with-retry';
 
 export interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -16,6 +17,7 @@ export interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  isChunkError: boolean;
 }
 
 /**
@@ -24,10 +26,10 @@ interface ErrorBoundaryState {
  * Lucide icons, ≥44px targets) and never leaks stack traces to the UI.
  */
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  override state: ErrorBoundaryState = { hasError: false };
+  override state: ErrorBoundaryState = { hasError: false, isChunkError: false };
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+    return { hasError: true, isChunkError: isChunkLoadError(error) };
   }
 
   override componentDidCatch(error: Error, info: React.ErrorInfo): void {
@@ -36,12 +38,16 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   override componentDidUpdate(prevProps: ErrorBoundaryProps): void {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ hasError: false });
+      this.setState({ hasError: false, isChunkError: false });
     }
   }
 
   private handleReset = (): void => {
-    this.setState({ hasError: false });
+    if (this.state.isChunkError && typeof window !== 'undefined') {
+      window.location.reload();
+      return;
+    }
+    this.setState({ hasError: false, isChunkError: false });
   };
 
   private handleBackToDashboard = (): void => {

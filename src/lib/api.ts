@@ -78,13 +78,15 @@ function isNetworkFailure(err: unknown): boolean {
   const name = (obj?.name ?? '').toLowerCase();
   return (
     name === 'aborterror' ||
+    name === 'navigatorlockacquiretimeouterror' ||
     msg.includes('failed to fetch') ||
     msg.includes('networkerror') ||
     msg.includes('network request failed') ||
     msg.includes('load failed') ||
     msg.includes('err_internet_disconnected') ||
     msg.includes('fetch failed') ||
-    msg.includes('timeout')
+    msg.includes('timeout') ||
+    msg.includes('navigator lock')
   );
 }
 
@@ -216,11 +218,11 @@ export function normalizeSupabaseError(err: unknown): AppError {
     });
   }
 
-  // Transient server error
-  if (status !== undefined && status >= 500) {
+  // Transient server / rate-limit / timeout error
+  if (status !== undefined && (status >= 500 || status === 408 || status === 429)) {
     return new AppError({
       code: 'UNKNOWN',
-      message: 'The service is temporarily unavailable. Please try again shortly.',
+      message: 'The service is temporarily busy or unavailable. Please try again shortly.',
       status,
       cause: err,
       isRetryable: true,
