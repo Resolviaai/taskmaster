@@ -7,6 +7,7 @@ import {
   Send,
   ShieldAlert,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 
 import {
@@ -48,6 +49,7 @@ import {
   useUpsertNotificationPreferences,
 } from '@/features/notifications/hooks/use-notifications';
 import { NotificationRow } from '@/features/notifications/components/notification-row';
+import { triggerMascotPeekPreview } from '@/features/notifications/components/mascot-peek-spots';
 import { NotificationPreferencesPanel } from '@/features/notifications/components/preferences-panel';
 import { SendNudgeModal } from '@/features/notifications/components/send-nudge-modal';
 
@@ -228,6 +230,17 @@ export function NotificationsPage() {
                 </span>
               </Button>
             ) : null}
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => triggerMascotPeekPreview()}
+              aria-label={`Preview ${coFounderName} mascot peek`}
+              className="min-h-[44px] min-w-[44px] px-3 sm:px-3.5"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Preview peek</span>
+            </Button>
 
             <Button
               variant="primary"

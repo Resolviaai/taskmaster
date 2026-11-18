@@ -163,6 +163,135 @@
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
   }
+
+  /* Playful peeking co-founder mascot & comic thought-bubble animations */
+  .mascot-peek-up {
+    animation: mascot-peek-up 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .mascot-peek-right {
+    animation: mascot-peek-right 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .mascot-peek-left {
+    animation: mascot-peek-left 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .mascot-peek-down {
+    animation: mascot-peek-down 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .mascot-bob {
+    animation: mascot-bob 3.2s ease-in-out 460ms infinite;
+  }
+
+  .thought-bubble-pop {
+    animation: thought-bubble-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 110ms both;
+  }
+
+  .thought-dot-1 {
+    animation: thought-dot-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) 60ms both;
+  }
+
+  .thought-dot-2 {
+    animation: thought-dot-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) 110ms both;
+  }
+}
+
+@keyframes mascot-peek-up {
+  0% {
+    opacity: 0;
+    transform: translateY(72%) scale(0.86);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-6%) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mascot-peek-right {
+  0% {
+    opacity: 0;
+    transform: translateX(82%) rotate(0deg) scale(0.9);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-5%) rotate(-12deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(-10deg) scale(1);
+  }
+}
+
+@keyframes mascot-peek-left {
+  0% {
+    opacity: 0;
+    transform: translateX(-82%) rotate(0deg) scale(0.9);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(5%) rotate(12deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(10deg) scale(1);
+  }
+}
+
+@keyframes mascot-peek-down {
+  0% {
+    opacity: 0;
+    transform: translateY(-70%) scale(0.88);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(5%) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mascot-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes thought-bubble-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(8px);
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes thought-dot-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* Global reduced-motion respect (DESIGN-SYSTEM.md §12) */
