@@ -1,5 +1,7 @@
 # Page spec — Auth (sign in / create account)
 
+Status: **v1.2 — implemented & verified (2026-11-18)**. Code: `src/pages/auth.tsx` + `src/providers/session-provider.tsx` (includes lock-free GoTrue session loading, local-scope multi-device sign-out, Forgot Password reset flow, Resend Confirmation email, and mobile email normalization).
+
 Owner-facing summary: the only door into Taskmaster. Exactly two founder
 accounts exist (Rohit Bag, Adarsh Singh Chauhan); registration is enforced by
 the `private.founder_allowlist` gate in the `private.handle_new_user` trigger

@@ -1,6 +1,6 @@
 # Page Spec — Clients (CRM)
 
-Status: v1.0 (documentation-only; nothing implemented). Visual language: `docs/design/DESIGN-SYSTEM.md`.
+Status: **v1.2 — implemented & verified (2026-11-18)**. Code: `src/pages/clients.tsx`, `src/pages/client-detail.tsx`, `src/features/clients/*`, `src/services/clients.service.ts` (CRM cards, status pipeline, contacts, rates, notes, status history, linked projects, invoices & client-sharing tracker). Visual language: `docs/design/DESIGN-SYSTEM.md`.
 Reference: `docs/design/references/README.md` (Screen 3). Route: `/clients` — the **Clients** tab;
 detail at `/clients/:id`.
 

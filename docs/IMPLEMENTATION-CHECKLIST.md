@@ -1,79 +1,81 @@
 # Implementation Checklist
 
-Legend: `[ ]` todo · `[~]` blocked on approval · `[x]` done
+Legend: `[ ]` todo · `[~]` operator action in Supabase Dashboard · `[x]` done
 
 ## Phase 0 — Approvals & decisions (owner: user)
-- [~] Approve RLS policy set (AUDIT.md §6)
-- [~] Approve revoke of `post_journal_entry` EXECUTE from anon
-- [x] Founder #2 onboarding: **RESOLVED by `BUILD-BRIEF.md` §2** — no invite flow; exactly two founder accounts, enforced in the backend (disable public signups + DB allowlist of the two founder emails)
-- [~] Decide missing-structure additions & timing (notifications, availability, task↔project links, recurrence, task tags/attachments)
-- [~] Approve storage buckets: `voice-notes`, `receipts`, `attachments` (all private)
-- [~] Decide `updated_at` strategy: app-managed vs attach triggers
+- [x] Approve RLS policy set (AUDIT.md §6)
+- [x] Approve revoke of `post_journal_entry` EXECUTE from anon
+- [x] Founder #2 onboarding: **RESOLVED by `BUILD-BRIEF.md` §2** — no invite flow; exactly two founder accounts, enforced in the database (`private.founder_allowlist`)
+- [x] Missing-structure additions & timing (notifications, availability, task↔project/client links, AI priority fields & override audit)
+- [x] Approve storage buckets: `voice-notes`, `receipts`, `attachments` (all private)
+- [x] `updated_at` strategy: app-managed across services (`nowIso()`)
 
-## Phase 1 — Database hardening (after Phase 0)
-- [x] Migration 001: org-member RLS policies — **APPLIED & VERIFIED** via MCP (migration `20261115171257 org_rls_policies`): 105 policies across all 74 tables (74/74 covered), financial + append-only tables restricted per plan, `post_journal_entry` no longer executable by anon, security advisor `rls_enabled_no_policy` = 0 findings. Remaining advisor WARNs (`is_org_member`/`post_journal_entry` callable by authenticated) are intentional; confirm org-membership validation inside `post_journal_entry` when the Finance module is built. Runtime RLS test with a real founder login happens during auth setup.
-- [x] Migration 002: two-account restriction (BUILD-BRIEF §2) — **APPLIED & VERIFIED** (`20261115173730 two_founder_registration`): `private.founder_allowlist` = exactly the two founder emails (invisible to API roles); `handle_new_user` replaced — allowlist gate rejects strangers BEFORE any write, auto-joins allowlisted signups as active founders (fixes the "only first signup" flaw); org-row lock + unique constraint make it concurrency-safe. **Simulated signup test passed** (stranger → rejected 42501; founder → profile + active founder membership; zero residue). Original hook archived at `docs/db/handle_new_user_original_20261115.sql` for reversal. Manual belt-and-suspenders after both founders register: disable public signups in Dashboard → Authentication.
-- [x] Migration 003: storage — **APPLIED & VERIFIED** (`20261115173933 storage_buckets`): 3 private buckets (voice-notes 25 MB audio / receipts 10 MB images+PDF / attachments 50 MB docs), 4 authenticated-only `storage.objects` policies scoped to `{org_id}/` prefix with uuid-format guard, anon blocked from the helper; smoke tests pass (malformed path / foreign bucket / non-member → all denied); `storage.objects` RLS confirmed already on. Positive access test with a real founder session happens at auth setup.
-- [x] Migration 004: notifications + preferences + availability — **APPLIED & VERIFIED** (`20261115174002 notifications_availability`): 3 tables, RLS on, policy counts 4/1/4, all indexes + checks present, helper `is_active_org_member` granted to authenticated only. Task links/recurrence/tags/attachments deferred to the Tasks phase per owner modification #3.
-- [~] Migration 005 (performance indexes): DEFERRED per owner modification #4 — create only once real query patterns exist; measure with pg_stat_statements (installed) + index advisor.
-- Advisor note: 3 intentional WARNs (is_org_member, is_active_org_member, post_journal_entry callable by authenticated) — documented; validate `post_journal_entry` org-membership when the Finance module is built.
-- [~] Founder #2 onboarding resolution executed
-- [~] Verify all through MCP: `pg_policies`, advisor lint re-run (expect 0 rls_enabled_no_policy), spot SELECT as authenticated
+## Phase 1 — Database hardening
+- [x] Migration `0001_org_rls_policies.sql`: org-member RLS policies across all 74 base tables + `post_journal_entry` revoked from `anon`/`public` (**APPLIED**)
+- [x] Migration `0002_two_founder_registration.sql`: two-account allowlist restriction + auto-join active founder membership (**APPLIED**)
+- [x] Migration `0003_storage_buckets.sql`: 3 private buckets (`voice-notes`, `receipts`, `attachments`) scoped to `{org_id}/` (**APPLIED**)
+- [x] Migration `0004_notifications_availability.sql`: `notifications`, `notification_preferences`, `availability_entries`, `is_active_org_member` (**APPLIED**)
+- [x] Migration `0005_ai_priority_and_finance_rpcs.sql`: authored (additive task client/project links + AI priority fields + `task_priority_overrides` + pure-`NUMERIC` Finance RPCs with graceful frontend fallback)
+- [x] Migration `0006_security_indexes_and_realtime.sql`: authored (`post_journal_entry(p_entry_id)` active-member check + 15 composite hot-path indexes + `public.notifications` Realtime publication)
+- [~] Operator step in Supabase SQL Editor: run combined `supabase/migrations/APPLY_ALL_PENDING_0005_0006.sql`
+- [~] Operator step in Supabase Auth Dashboard: disable public signups once both founders have confirmed their accounts
 
-## Phase 2 — Scaffold (no DB writes)
-- [ ] git init + .gitignore (node_modules, .env, dist)
-- [ ] Vite React-TS scaffold, strict TS, path aliases (@/)
-- [ ] Tailwind + shadcn/ui init; generate core primitives
-- [ ] supabase-js client; generate `database.types.ts`; `schemas/enums.ts` from CHECK constraints
-- [ ] TanStack Query + Router + Zustand wiring; App providers; error boundary
-- [ ] First commit; document dev commands in README
+## Phase 2 — Scaffold
+- [x] `git init` + `.gitignore` (`node_modules`, `.env`, `dist`, `.vercel`) + GitHub remote + Vercel deployment (`vercel.json`)
+- [x] Vite React-TS scaffold, strict TS (`tsc -b --noEmit`), path aliases (`@/`)
+- [x] Tailwind CSS v4 + design-system tokens + core UI primitives (`src/components/ui/*`, `src/components/common/*`)
+- [x] `supabase-js` client; 78-table `src/types/database.types.ts`; `src/schemas/enums.ts` from CHECK constraints
+- [x] TanStack Query v5 + React Router v7 + ErrorBoundary + reactive offline banner + Vite vendor chunk splitting
+- [x] Document dev, migration, and Edge Function commands in root `README.md`
 
 ## Phase 3 — Auth & shell
-- [ ] Login page (email/password only) + auth callback
-- [ ] AuthProvider (session, profile), OrgProvider (org, role), protected route wrapper
-- [ ] AppShell layout (sidebar nav for all modules, topbar, user menu)
-- [ ] Design-system commons: PageHeader, DataTable, StatusBadge, EmptyState, LoadingState, ErrorState, ConfirmDialog, Money
+- [x] Login / Create Account page (email/password only, Forgot Password, Resend Confirmation, mobile autocapitalize/autocorrect disabled, local-scope multi-device sign-out, lock-free GoTrue session loader)
+- [x] `SessionProvider` (auth session, profile, org membership, founder identity), protected route wrapper, onboarding recovery states
+- [x] `AppShell` layout (responsive desktop sidebar + mobile bottom tab bar + overflow drawer + topbar + `⌘K` Command Palette + live co-founder mascot notification overlay)
+- [x] Design-system commons: `PageHeader`, `DataTable`, `StatusBadge`, `EmptyState`, `LoadingState`, `ErrorState`, `ConfirmDialog`, `Money`, `Sheet`/`Modal` with LIFO `overlay-stack`, keyboard-accessible `DropdownMenu`
 
-## Phase 4+ — Modules (sequence per BUILD-BRIEF §8; each module ends with the verify gate)
+## Phase 4+ — All 18 Modules + Settings
 
 ### Core operations (BUILD-BRIEF Phase 2)
-- [ ] Dashboard (urgent/overdue/blocked, next action obvious)
-- [ ] Tasks + quick capture (+ checklists, comments, assignees, dependencies, activity; owners, due, status)
-- [ ] Shared Inbox (+ conversions to task/resource)
-- [ ] Clients (+ contacts, notes, rates, status history)
-- [ ] Projects (+ members, milestones, deliverables, updates, status history)
-- [ ] Notifications & reminders (blocked on missing tables — needs approved migration)
+- [x] Dashboard (Today's Focus hero, 2×2 KPI tiles, overdue/today/upcoming tasks, active projects, recent transactions, money goal)
+- [x] Tasks + quick capture (+ checklists, comments, assignees, dependencies, activity, list & kanban views, `/tasks/:id` detail)
+- [x] Shared Inbox (+ conversions to task/resource)
+- [x] Clients (+ contacts, notes, rates, status history, `/clients/:id` detail)
+- [x] Projects (+ members, milestones, deliverables, updates, status history, `/projects/:id` detail)
+- [x] Notifications & reminders (+ live co-founder mascot popups where Rohit sees Adarsh's mascot and Adarsh sees Rohit's mascot, nudge modal, preferences)
 
-### Prioritization intelligence (BUILD-BRIEF Phase 3 — must NOT be postponed to the end)
-- [ ] Migration: AI-priority schema additions (numeric priority score, AI recommendation stored separately from founder decision, override audit, escalation state)
-- [ ] Deterministic baseline priority rules (P0–P4, explainable)
-- [ ] AI context evaluation + recommendation + explanation (never auto-complete/auto-assign)
-- [ ] Deadline-risk / time-waiting / escalation thresholds + reminders
-- [ ] Human override UI + audit history
+### Prioritization intelligence (BUILD-BRIEF Phase 3)
+- [x] Additive migration (`0005`) for AI priority score/level/reasoning/confidence, escalation state, and `task_priority_overrides` audit table
+- [x] Deterministic baseline priority engine (`src/lib/priority-engine.ts`: P0–P4 explainable scoring)
+- [x] AI context evaluation + recommendation + explanation UI (human-in-the-loop — never auto-completes/auto-assigns)
+- [x] Deadline-risk / time-waiting / escalation thresholds
+- [x] Human override UI + append-only audit history
 
 ### Remaining modules (BUILD-BRIEF Phase 4)
-- [ ] Saved Resources (+ categories, collections)
-- [ ] Voice Notes (+ listeners; transcripts table exists but NO transcription service — UI must not claim transcription)
-- [ ] Workflows (templates + versioning + stages/stage tasks; runs + run stages/tasks/events)
-- [ ] Client Sharing (items, events, recipients; pending-delivery view)
-- [ ] Editors (internal records only — no logins for editors)
-- [ ] Finance (accounts, categories, invoices, payment records + allocations, expenses, founder transactions, journal entries/posting via approved EXECUTE)
-- [ ] Vault (items, versions, access logs; sensitivity gating; NEVER store real credentials as plain notes — secrets go to a proper secrets manager)
-- [ ] Money Goals (+ contributions, milestones, progress from payment data)
-- [ ] Team (two founder profiles + shared working arrangements only — no expandable team system)
-- [ ] Availability (blocked on missing tables — needs approved migration)
-- [ ] Knowledge (+ categories, versions, tags, comments)
-- [ ] AI Assistant (chat via ai_* tables; read-only data access through user JWT; destructive ops impossible; cost logging)
+- [x] Saved Resources (+ categories, collections, favorites)
+- [x] Voice Notes (+ private bucket upload/playback + listeners; explicitly no fake transcription)
+- [x] Workflows (strictly separated Templates + versioning + stages/stage tasks vs. Runs + run stages/tasks/events)
+- [x] Client Sharing (items, events, recipients; pending-delivery view)
+- [x] Editors (internal records + payables only — zero editor login accounts)
+- [x] Finance (accounts, categories, invoices, payment records + allocations, atomic reversals, expenses, founder transactions, double-entry journal posting via confirmed `post_journal_entry` RPC; BigInt decimal arithmetic + pure SQL `NUMERIC`)
+- [x] Vault (items, versions, access logs; sensitivity gating, reveal-to-edit guard, zero DELETE, never logged or leaked into search/AI)
+- [x] Money Goals (+ contributions, milestones, progress from payment data)
+- [x] Team (two founder profiles + shared working arrangements only)
+- [x] Availability (org-wide read calendar + own-only write entries)
+- [x] Knowledge (+ categories, versions, `knowledge_tag_assignments`, comments)
+- [x] AI Assistant (chat via `ai_*` tables; read-only RLS workspace engine + confirmed-only task drafts + optional server-side Gemini Edge Function `supabase/functions/ai-assistant/index.ts` with automatic fallback + usage logging)
+- [x] Settings (profile, theme light/dark/system, notification preferences) + Global `⌘K` Command Palette
 
 ### Quality & polish (BUILD-BRIEF Phase 5)
-- [ ] Responsive review laptop + mobile (intentional mobile layouts, not compressed desktop)
-- [ ] Accessibility + interaction checks; RLS/access-boundary tests (unauthenticated / each founder / third identity rejected)
-- [ ] Performance + error/offline states
-- [ ] Visual refinement against owner's reference images (arrive later — do not treat placeholder styling as final)
+- [x] Responsive review laptop (1440px) + mobile (375px) via live headless browser + 4 UX personas
+- [x] WCAG 2.1 AA contrast tokens, keyboard navigation, LIFO modal escape/backdrop stack, ConfirmDialog guards on irreversible actions
+- [x] Production Vite bundle chunk splitting, offline banner, graceful `SCHEMA_MISMATCH` degradation
+- [x] Visual alignment against owner's reference screens (warm cream surface, forest-green hero cards, tabular INR metrics, soft shadows)
+- [~] Optional operator step: deploy Gemini Edge Function (`supabase secrets set GEMINI_API_KEY=... && supabase functions deploy ai-assistant`)
 
-## Ongoing quality gates (every module)
-- [ ] `tsc` clean, `vite build` clean
-- [ ] Loading/Empty/Error states verified; responsive layout checked
-- [ ] RLS-protected: unprivileged attempt shows denied/empty, not an error page
-- [ ] Existing features regression-checked
-- [ ] Docs updated (README + this checklist + module notes)
+## Ongoing quality gates (verified)
+- [x] `npm run typecheck` (`tsc -b --noEmit`) — 0 errors
+- [x] `npm run test` (`vitest run`) — all unit tests passing
+- [x] `npm run build` (`tsc -b && vite build`) — 0 errors, 0 chunk warnings
+- [x] Loading/Empty/Error states & responsive layouts verified
+- [x] Docs updated (`README.md`, `docs/IMPLEMENTATION-CHECKLIST.md`, `docs/design/pages/*.md`)

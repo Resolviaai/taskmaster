@@ -1,6 +1,6 @@
 # Page Spec — Finance
 
-Status: v1.0 (documentation-only; nothing implemented). Visual language: `docs/design/DESIGN-SYSTEM.md`.
+Status: **v1.2 — implemented & verified (2026-11-18)**. Code: `src/pages/finance.tsx`, `src/features/finance/*`, `src/services/finance.service.ts` (income hero, 2×2 strictly separated KPIs, accounts, invoices, payments & atomic reversals, expenses, founder transactions, double-entry journal posting; BigInt decimal strings + SQL RPCs with graceful fallback). Visual language: `docs/design/DESIGN-SYSTEM.md`.
 Reference: `docs/design/references/README.md` (Screen 4). Route: `/finance` — the **Finance** tab.
 
 ---

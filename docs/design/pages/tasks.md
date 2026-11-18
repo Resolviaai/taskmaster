@@ -1,6 +1,6 @@
 # Page Spec — Tasks
 
-Status: v1.0 (documentation-only; nothing implemented). Visual language: `docs/design/DESIGN-SYSTEM.md`.
+Status: **v1.2 — implemented & verified (2026-11-18)**. Code: `src/pages/tasks.tsx`, `src/pages/task-detail.tsx`, `src/features/tasks/*`, `src/services/tasks.service.ts`, `src/lib/priority-engine.ts` (List + Kanban views, AI P0–P4 scoring, override audit, escalation, checklists, dependencies, comments, activity). Visual language: `docs/design/DESIGN-SYSTEM.md`.
 Reference: `docs/design/references/README.md` (Screen 2). Route: `/tasks` — the **Tasks** tab.
 
 ---

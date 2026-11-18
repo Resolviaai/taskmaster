@@ -70,6 +70,127 @@ export interface ConfirmDraftTaskResult {
   updatedMessage: EnrichedAiMessage;
 }
 
+export interface EdgeAssistantReply {
+  reply: string;
+  model: string;
+  provider: string;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/* ========================================================================== */
+/* Optional Gemini Edge Function Bridge (Strict Server-Side API Key)          */
+/* ========================================================================== */
+
+const EDGE_AI_TIMEOUT_MS = 12_000;
+
+/**
+ * Session-scoped capability cache for the optional `ai-assistant` Edge Function.
+ * Starts `null` (unknown); switches to `false` on 404/503/network unavailability
+ * so subsequent prompts fall back instantly to the deterministic RLS engine.
+ */
+let edgeAiAvailable: boolean | null = null;
+
+export function resetEdgeAiAvailabilityCache(): void {
+  edgeAiAvailable = null;
+}
+
+export function parseEdgeAssistantResponse(raw: unknown): EdgeAssistantReply | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const reply = typeof obj.reply === 'string' ? obj.reply.trim() : '';
+  if (!reply) return null;
+
+  const model =
+    typeof obj.model === 'string' && obj.model.trim().length > 0
+      ? obj.model.trim()
+      : 'gemini-2.5-flash';
+  const provider =
+    typeof obj.provider === 'string' && obj.provider.trim().length > 0
+      ? obj.provider.trim()
+      : 'gemini-edge';
+  const inputTokens =
+    typeof obj.inputTokens === 'number' && Number.isFinite(obj.inputTokens) && obj.inputTokens >= 0
+      ? Math.round(obj.inputTokens)
+      : 0;
+  const outputTokens =
+    typeof obj.outputTokens === 'number' && Number.isFinite(obj.outputTokens) && obj.outputTokens >= 0
+      ? Math.round(obj.outputTokens)
+      : 0;
+
+  return { reply, model, provider, inputTokens, outputTokens };
+}
+
+function isPermanentEdgeUnavailable(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const rec = err as Record<string, unknown>;
+  const name = typeof rec.name === 'string' ? rec.name : '';
+  const msg = typeof rec.message === 'string' ? rec.message.toLowerCase() : '';
+  const ctx = rec.context as Record<string, unknown> | undefined;
+  const status = typeof ctx?.status === 'number' ? ctx.status : undefined;
+
+  if (status === 404 || status === 503) return true;
+  if (name === 'FunctionsFetchError') return true;
+  if (msg.includes('failed to send a request') || msg.includes('not configured')) return true;
+  return false;
+}
+
+async function invokeEdgeAssistant(
+  body: Record<string, unknown>,
+): Promise<EdgeAssistantReply | null> {
+  if (edgeAiAvailable === false) return null;
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    const invokePromise = supabase.functions.invoke('ai-assistant', { body });
+    const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) => {
+      timer = setTimeout(
+        () => resolve({ data: null, error: new Error('Edge AI timeout') }),
+        EDGE_AI_TIMEOUT_MS,
+      );
+    });
+
+    const { data, error } = await Promise.race([invokePromise, timeoutPromise]);
+    if (error) {
+      if (isPermanentEdgeUnavailable(error)) {
+        edgeAiAvailable = false;
+      }
+      return null;
+    }
+
+    const parsed = parseEdgeAssistantResponse(data);
+    if (parsed) {
+      edgeAiAvailable = true;
+    }
+    return parsed;
+  } catch (err) {
+    if (isPermanentEdgeUnavailable(err)) {
+      edgeAiAvailable = false;
+    }
+    return null;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
+/**
+ * Optional LLM task-priority advice via server-side Gemini Edge Function.
+ * Always returns `null` cleanly if the Edge Function is not deployed or unavailable;
+ * deterministic P0-P4 priority evaluation always works offline/locally.
+ */
+export async function requestAiTaskPriorityAdvice(params: {
+  organizationId: string;
+  taskContext: Record<string, unknown>;
+}): Promise<{ advice: string; model: string } | null> {
+  const result = await invokeEdgeAssistant({
+    mode: 'prioritize',
+    organizationId: params.organizationId,
+    taskContext: params.taskContext,
+  });
+  if (!result) return null;
+  return { advice: result.reply, model: result.model };
+}
+
 /* ========================================================================== */
 /* Explicit Column Lists (Zero SELECT *)                                      */
 /* ========================================================================== */
@@ -1245,7 +1366,19 @@ export async function sendAssistantPrompt(params: {
       markdownSections.push(`### Relevant workspace memory\n\n${memLines.join('\n')}`);
     }
 
-    const assistantText = markdownSections.join('\n\n');
+    const deterministicMarkdown = markdownSections.join('\n\n');
+
+    // Optional server-side Gemini synthesis via Supabase Edge Function (`ai-assistant`).
+    // Automatically falls back to the deterministic RLS summary if not deployed or unavailable.
+    const edgeReply = await invokeEdgeAssistant({
+      mode: 'chat',
+      organizationId: params.organizationId,
+      prompt: content,
+      contextMarkdown: deterministicMarkdown,
+      memories: activeMemories.slice(0, 10).map((m) => m.content),
+    });
+
+    const assistantText = edgeReply ? edgeReply.reply : deterministicMarkdown;
     const metadata: AssistantMessageMetadata = {
       toolsUsed,
       sources: uniqueSources.slice(0, 10),
@@ -1272,8 +1405,14 @@ export async function sendAssistantPrompt(params: {
     if (assistantMsgRes.error) throw assistantMsgRes.error;
 
     // Update conversation timestamp + append-only ai_usage_logs (best effort)
-    const approxInputTokens = Math.max(1, Math.ceil(content.length / 4));
-    const approxOutputTokens = Math.max(1, Math.ceil(assistantText.length / 4));
+    const approxInputTokens =
+      edgeReply && edgeReply.inputTokens > 0
+        ? edgeReply.inputTokens
+        : Math.max(1, Math.ceil(content.length / 4));
+    const approxOutputTokens =
+      edgeReply && edgeReply.outputTokens > 0
+        ? edgeReply.outputTokens
+        : Math.max(1, Math.ceil(assistantText.length / 4));
 
     await Promise.all([
       supabase
@@ -1284,8 +1423,8 @@ export async function sendAssistantPrompt(params: {
       supabase.from('ai_usage_logs').insert({
         organization_id: params.organizationId,
         user_id: params.userId,
-        model: 'resolvia-ops-copilot-v1',
-        provider: 'internal-rls-readonly',
+        model: edgeReply?.model ?? 'resolvia-ops-copilot-v1',
+        provider: edgeReply?.provider ?? 'internal-rls-readonly',
         input_tokens: approxInputTokens,
         output_tokens: approxOutputTokens,
         cost: '0.00',

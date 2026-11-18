@@ -1,7 +1,7 @@
 # Page Spec — Dashboard (Home)
 
-Status: **v1.1 — implemented (Wave 1, shipped 2026-11-17)**. Code: `src/pages/dashboard.tsx` +
-`src/hooks/use-dashboard-*.ts` (8 hooks); implementation decisions recorded in §10. Visual
+Status: **v1.2 — implemented & verified (2026-11-18)**. Code: `src/pages/dashboard.tsx` +
+`src/hooks/use-dashboard-*.ts` (8 hooks) + live co-founder mascot notifications in `AppShell`; implementation decisions recorded in §10. Visual
 language: `docs/design/DESIGN-SYSTEM.md`.
 Reference: `docs/design/references/README.md` (Screen 1). Route: `/` — the **Home** tab.
 
