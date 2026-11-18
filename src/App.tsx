@@ -3,6 +3,9 @@ import { AppShell } from '@/components/layout/app-shell';
 import { useSession } from '@/hooks/use-session';
 import { AuthPage } from '@/pages/auth';
 import { DashboardPage } from '@/pages/dashboard';
+import { TasksPage } from '@/pages/tasks';
+import { ClientsPage, ClientDetailPage } from '@/pages/clients';
+import { FinancePage } from '@/pages/finance';
 import { PlaceholderPage } from '@/pages/placeholder';
 import { TokenPreview } from '@/pages/token-preview';
 import logoMark from '@/assets/brand/logo-mark.png';
@@ -64,18 +67,10 @@ export default function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
-          <Route
-            path="/tasks"
-            element={<PlaceholderPage title="Tasks" blurb="Kanban board over the seven task statuses." wave={2} />}
-          />
-          <Route
-            path="/clients"
-            element={<PlaceholderPage title="Clients" blurb="Client CRM with the status pipeline." wave={2} />}
-          />
-          <Route
-            path="/finance"
-            element={<PlaceholderPage title="Finance" blurb="Accounts, ledger and financial summaries." wave={2} />}
-          />
+          <Route path="/tasks" element={<TasksPage />} />
+          <Route path="/clients" element={<ClientsPage />} />
+          <Route path="/clients/:clientId" element={<ClientDetailPage />} />
+          <Route path="/finance" element={<FinancePage />} />
           {MORE_MODULE_ROUTES.map((module) => (
             <Route
               key={module.path}
