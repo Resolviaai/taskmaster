@@ -13,6 +13,7 @@ describe('mascots notification helpers', () => {
     expect(resolveFounderIdentity('Rohit Bag', 'rohit@resolvia.ai')).toBe('rohit');
     expect(resolveFounderIdentity('Adarsh Singh Chauhan', 'adarsh@resolvia.ai')).toBe('adarsh');
     expect(resolveFounderIdentity(null, 'aadarsh.chauhan@gmail.com')).toBe('adarsh');
+    expect(resolveFounderIdentity(null, 'aakash12609@gmail.com')).toBe('adarsh');
     expect(resolveFounderIdentity('', null)).toBe('rohit');
   });
 

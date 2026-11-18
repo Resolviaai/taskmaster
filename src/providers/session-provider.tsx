@@ -10,8 +10,12 @@ import type { Database } from '@/types/database.types';
  * listeners and eliminates duplicate profile/organization fetches + the
  * "Workspace unavailable" flash on initial mount/sign-in.
  *
- * `loading` stays true until BOTH the Supabase session AND the founder's
- * profile, organization, and active orgMembers settle.
+ * IMPORTANT (Supabase v2 GoTrue lock safety):
+ * Never call `supabase.from(...)` synchronously inside `onAuthStateChange` —
+ * GoTrue holds its `navigator.locks` auth lock while invoking subscribers,
+ * which can deadlock `getSession()` on sign-in or token refresh across devices.
+ * Instead, `onAuthStateChange` only updates React auth state, and a separate
+ * `useEffect` keyed by `userId` loads `profiles` + `organizations` outside the lock.
  */
 
 export type ProfileRow = Database['public']['Tables']['profiles']['Row'];
@@ -31,22 +35,14 @@ export interface SessionSnapshot {
 }
 
 export interface UseSessionResult extends SessionSnapshot {
-  /** Signs out via Supabase and clears cached query state. */
+  /** Signs out THIS device only (`scope: 'local'`) so laptop & mobile sessions stay independent. */
   signOut: () => Promise<void>;
   /** Re-fetches the signed-in founder's profile, organization, and orgMembers without flashing the boot splash. */
   refreshProfile: () => Promise<void>;
 }
 
-const INITIAL_STATE: SessionSnapshot = {
-  loading: true,
-  session: null,
-  user: null,
-  profile: null,
-  organization: null,
-  orgMembers: [],
-};
-
 const PROFILE_COLUMNS = 'id,full_name,email,avatar_url,phone,created_at,updated_at';
+const BOOT_SAFETY_TIMEOUT_MS = 10_000;
 
 export const SessionContext = React.createContext<UseSessionResult | null>(null);
 
@@ -59,21 +55,27 @@ function sortProfiles(rows: ProfileRow[]): ProfileRow[] {
 }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = React.useState<SessionSnapshot>(INITIAL_STATE);
+  const [authReady, setAuthReady] = React.useState(false);
+  const [session, setSession] = React.useState<Session | null>(null);
+  const [dataLoading, setDataLoading] = React.useState(false);
+  const [profile, setProfile] = React.useState<ProfileRow | null>(null);
+  const [organization, setOrganization] = React.useState<OrganizationRow | null>(null);
+  const [orgMembers, setOrgMembers] = React.useState<ProfileRow[]>([]);
 
-  // Monotonic sequence prevents stale async responses from overwriting newer sessions.
   const fetchSeq = React.useRef(0);
-  const currentUserIdRef = React.useRef<string | null>(null);
-  const loadedOrgForUserRef = React.useRef<string | null>(null);
+  const loadedForUserRef = React.useRef<string | null>(null);
 
-  const loadUserData = React.useCallback(async (userId: string, seq: number): Promise<void> => {
+  const user = session?.user ?? null;
+  const userId = user?.id ?? null;
+
+  const loadUserData = React.useCallback(async (targetUserId: string, seq: number): Promise<void> => {
     try {
       const [profileResult, membershipResult] = await Promise.all([
-        supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle(),
+        supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', targetUserId).maybeSingle(),
         supabase
           .from('organization_members')
           .select('organization_id,status,organizations(*)')
-          .eq('user_id', userId)
+          .eq('user_id', targetUserId)
           .eq('status', 'active')
           .limit(1)
           .maybeSingle(),
@@ -81,12 +83,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
       if (seq !== fetchSeq.current) return;
 
-      const profile: ProfileRow | null = profileResult.error
+      const nextProfile: ProfileRow | null = profileResult.error
         ? null
         : ((profileResult.data as ProfileRow | null) ?? null);
       const membership = membershipResult.error ? null : (membershipResult.data ?? null);
       const rawOrg = membership?.organizations ?? null;
-      const organization: OrganizationRow | null = Array.isArray(rawOrg)
+      const nextOrg: OrganizationRow | null = Array.isArray(rawOrg)
         ? ((rawOrg[0] as OrganizationRow | undefined) ?? null)
         : (rawOrg as OrganizationRow | null);
 
@@ -97,13 +99,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         console.error('[session-provider] membership fetch failed:', membershipResult.error.message);
       }
 
-      let orgMembers: ProfileRow[] = profile ? [profile] : [];
+      let nextMembers: ProfileRow[] = nextProfile ? [nextProfile] : [];
 
-      if (organization) {
+      if (nextOrg) {
         const membersResult = await supabase
           .from('organization_members')
           .select('user_id')
-          .eq('organization_id', organization.id)
+          .eq('organization_id', nextOrg.id)
           .eq('status', 'active');
 
         if (seq !== fetchSeq.current) return;
@@ -114,7 +116,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           const memberIds = Array.from(
             new Set([
               ...(membersResult.data ?? []).map((row) => row.user_id),
-              ...(profile ? [profile.id] : []),
+              ...(nextProfile ? [nextProfile.id] : []),
             ]),
           );
 
@@ -132,113 +134,104 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
                 profilesResult.error.message,
               );
             } else if (profilesResult.data && profilesResult.data.length > 0) {
-              orgMembers = sortProfiles(profilesResult.data as ProfileRow[]);
+              nextMembers = sortProfiles(profilesResult.data as ProfileRow[]);
             }
           }
         }
       }
 
-      loadedOrgForUserRef.current = organization ? userId : null;
-      setState((prev) => ({
-        ...prev,
-        loading: false,
-        profile,
-        organization,
-        orgMembers,
-      }));
+      loadedForUserRef.current = nextOrg ? targetUserId : null;
+      setProfile(nextProfile);
+      setOrganization(nextOrg);
+      setOrgMembers(nextMembers);
+      setDataLoading(false);
     } catch (cause: unknown) {
       if (seq !== fetchSeq.current) return;
       console.error(
         '[session-provider] user data fetch failed:',
         cause instanceof Error ? cause.message : 'unknown',
       );
-      loadedOrgForUserRef.current = null;
-      setState((prev) => ({
-        ...prev,
-        loading: false,
-        profile: prev.profile,
-        organization: prev.organization,
-        orgMembers: prev.orgMembers,
-      }));
+      loadedForUserRef.current = null;
+      setDataLoading(false);
     }
   }, []);
 
+  // 1. Auth session bootstrap + listener (NEVER performs DB queries inside the callback).
   React.useEffect(() => {
     let cancelled = false;
 
-    const apply = (next: Session | null, refetch: boolean): void => {
-      if (cancelled) return;
-
-      if (!next) {
-        fetchSeq.current += 1;
-        currentUserIdRef.current = null;
-        loadedOrgForUserRef.current = null;
-        setState({
-          loading: false,
-          session: null,
-          user: null,
-          profile: null,
-          organization: null,
-          orgMembers: [],
-        });
-        return;
+    const safetyTimer = window.setTimeout(() => {
+      if (!cancelled) {
+        setAuthReady(true);
       }
-
-      currentUserIdRef.current = next.user.id;
-      const alreadyLoadedForUser = loadedOrgForUserRef.current === next.user.id;
-
-      if (!refetch) {
-        // TOKEN_REFRESHED: swap session without refetching or showing splash.
-        setState((prev) => ({
-          ...prev,
-          loading: alreadyLoadedForUser ? false : prev.loading,
-          session: next,
-          user: next.user,
-        }));
-        return;
-      }
-
-      // Hold loading=true until profile + organization settle when booting or switching accounts.
-      setState((prev) => ({
-        ...prev,
-        loading: alreadyLoadedForUser ? false : true,
-        session: next,
-        user: next.user,
-      }));
-
-      fetchSeq.current += 1;
-      const seq = fetchSeq.current;
-      void loadUserData(next.user.id, seq);
-    };
+    }, BOOT_SAFETY_TIMEOUT_MS);
 
     void supabase.auth
       .getSession()
-      .then(({ data }) => {
-        if (!cancelled) apply(data.session, true);
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        window.clearTimeout(safetyTimer);
+        if (error) {
+          console.error('[session-provider] getSession error:', error.message);
+        }
+        setSession(data.session ?? null);
+        setAuthReady(true);
       })
       .catch((cause: unknown) => {
+        if (cancelled) return;
+        window.clearTimeout(safetyTimer);
         console.error(
           '[session-provider] getSession failed:',
           cause instanceof Error ? cause.message : 'unknown',
         );
-        if (!cancelled) apply(null, false);
+        setSession(null);
+        setAuthReady(true);
       });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, next) => {
-      if (event === 'INITIAL_SESSION') return;
-      apply(next, event !== 'TOKEN_REFRESHED');
+    } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (cancelled) return;
+      window.clearTimeout(safetyTimer);
+      setSession(next ?? null);
+      setAuthReady(true);
     });
 
     return () => {
       cancelled = true;
+      window.clearTimeout(safetyTimer);
       subscription.unsubscribe();
     };
-  }, [loadUserData]);
+  }, []);
 
+  // 2. Fetch profile + org + orgMembers outside the GoTrue auth lock whenever userId changes.
+  React.useEffect(() => {
+    if (!authReady) return;
+
+    if (!userId) {
+      fetchSeq.current += 1;
+      loadedForUserRef.current = null;
+      setProfile(null);
+      setOrganization(null);
+      setOrgMembers([]);
+      setDataLoading(false);
+      return;
+    }
+
+    // Token refreshes keep the same userId — never flash splash when org is already loaded.
+    const alreadyLoaded = loadedForUserRef.current === userId;
+    if (!alreadyLoaded) {
+      setDataLoading(true);
+    }
+
+    fetchSeq.current += 1;
+    const seq = fetchSeq.current;
+    void loadUserData(userId, seq);
+  }, [authReady, userId, loadUserData]);
+
+  // Sign out locally so signing out on laptop never kicks out mobile (and vice versa).
   const signOut = React.useCallback(async (): Promise<void> => {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) {
       console.error('[session-provider] signOut failed:', error.message);
     }
@@ -246,20 +239,26 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshProfile = React.useCallback(async (): Promise<void> => {
-    const userId = currentUserIdRef.current;
     if (!userId) return;
     fetchSeq.current += 1;
     const seq = fetchSeq.current;
     await loadUserData(userId, seq);
-  }, [loadUserData]);
+  }, [userId, loadUserData]);
+
+  const loading = !authReady || (Boolean(userId) && dataLoading);
 
   const value = React.useMemo<UseSessionResult>(
     () => ({
-      ...state,
+      loading,
+      session,
+      user,
+      profile,
+      organization,
+      orgMembers,
       signOut,
       refreshProfile,
     }),
-    [state, signOut, refreshProfile],
+    [loading, session, user, profile, organization, orgMembers, signOut, refreshProfile],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -36,40 +36,71 @@ const authSchema = z
     // Mode rides in the form values so validation rules stay deterministic.
     mode: z.enum(['signin', 'register']),
     fullName: z.string().trim(),
-    email: z.string().trim().min(1, 'Email is required.').email('Enter a valid email address.'),
-    password: z.string().min(8, 'Password must be at least 8 characters.'),
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(1, 'Email is required.')
+      .email('Enter a valid email address.'),
+    password: z.string().min(1, 'Password is required.'),
   })
   .superRefine((values, ctx) => {
-    if (values.mode === 'register' && values.fullName.length === 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['fullName'],
-        message: 'Please enter your full name.',
-      });
+    if (values.mode === 'register') {
+      if (values.fullName.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['fullName'],
+          message: 'Please enter your full name.',
+        });
+      }
+      if (values.password.length < 8) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['password'],
+          message: 'Password must be at least 8 characters.',
+        });
+      }
     }
   });
 
 type AuthFormValues = z.infer<typeof authSchema>;
 
 /** Friendly copy for sign-in failures — never raw error text (auth.md §2). */
-function describeSignInError(error: AuthError): string {
+function describeSignInError(error: AuthError): { message: string; needsConfirmation?: boolean } {
   const code = error.code ?? '';
-  if (/failed to fetch|network|load failed|fetch failed/i.test(error.message)) {
-    return NETWORK_ERROR_COPY;
+  const raw = error.message ?? '';
+  if (/failed to fetch|network|load failed|fetch failed/i.test(raw)) {
+    return { message: NETWORK_ERROR_COPY };
   }
-  if (code === 'invalid_credentials' || /invalid login credentials/i.test(error.message)) {
-    return 'Wrong email or password.';
+  if (code === 'invalid_credentials' || /invalid login credentials/i.test(raw)) {
+    return {
+      message:
+        'Wrong email or password. Double-check capitalization and spaces, or tap "Forgot password?" below.',
+    };
   }
-  if (code === 'email_not_confirmed' || /email not confirmed/i.test(error.message)) {
-    return 'Please confirm your email first — check your inbox.';
+  if (code === 'email_not_confirmed' || /email not confirmed/i.test(raw)) {
+    return {
+      message: 'Please confirm your email first — check your inbox (and spam folder).',
+      needsConfirmation: true,
+    };
   }
-  return 'Something went wrong — try again.';
+  if (
+    code === 'over_request_rate_limit' ||
+    error.status === 429 ||
+    /rate limit|too many requests/i.test(raw)
+  ) {
+    return { message: 'Too many sign-in attempts — wait a minute and try again.' };
+  }
+  return { message: 'Something went wrong — try again.' };
 }
 
 export function AuthPage() {
   const [mode, setMode] = useState<Mode>('signin');
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [serverNotice, setServerNotice] = useState<string | null>(null);
+  const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
 
   const form = useForm<AuthFormValues>({
@@ -89,22 +120,85 @@ export function AuthPage() {
     setShowPassword(false);
     setAwaitingConfirmation(false);
     setServerError(null);
+    setServerNotice(null);
+    setNeedsEmailConfirm(false);
     form.setValue('mode', next);
     form.setValue('password', '');
     form.clearErrors(); // fresh validation state; typed values (email, name) stay
   }
 
+  async function handleForgotPassword(): Promise<void> {
+    setServerError(null);
+    setServerNotice(null);
+    const normalizedEmail = form.getValues('email').trim().toLowerCase();
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setServerError('Enter your founder email above first, then tap "Forgot password?".');
+      return;
+    }
+
+    setIsResettingPassword(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo: `${window.location.origin}/settings`,
+      });
+      if (error) {
+        console.error('[auth] resetPassword error:', { code: error.code, status: error.status });
+        setServerError('Could not send reset link right now. Please try again in a minute.');
+      } else {
+        setServerNotice(`Password reset link sent to ${normalizedEmail}. Check your inbox.`);
+      }
+    } catch {
+      setServerError(NETWORK_ERROR_COPY);
+    } finally {
+      setIsResettingPassword(false);
+    }
+  }
+
+  async function handleResendConfirmation(): Promise<void> {
+    const normalizedEmail = form.getValues('email').trim().toLowerCase();
+    if (!normalizedEmail) return;
+    setServerError(null);
+    setServerNotice(null);
+    setIsResettingPassword(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: normalizedEmail,
+      });
+      if (error) {
+        setServerError('Could not resend confirmation email right now. Try again shortly.');
+      } else {
+        setServerNotice(`Confirmation email resent to ${normalizedEmail}.`);
+        setNeedsEmailConfirm(false);
+      }
+    } catch {
+      setServerError(NETWORK_ERROR_COPY);
+    } finally {
+      setIsResettingPassword(false);
+    }
+  }
+
   async function onSubmit(values: AuthFormValues): Promise<void> {
     setServerError(null);
+    setServerNotice(null);
+    setNeedsEmailConfirm(false);
+
+    const normalizedEmail = values.email.trim().toLowerCase();
 
     if (values.mode === 'signin') {
       try {
         const { error } = await supabase.auth.signInWithPassword({
-          email: values.email,
+          email: normalizedEmail,
           password: values.password,
         });
         if (error) {
-          setServerError(describeSignInError(error));
+          console.error('[auth] signIn rejected:', {
+            code: error.code ?? 'unknown',
+            status: error.status ?? 'unknown',
+          });
+          const described = describeSignInError(error);
+          setServerError(described.message);
+          setNeedsEmailConfirm(Boolean(described.needsConfirmation));
           return;
         }
         // Success → the SessionProvider listener flips App to the app view.
@@ -122,7 +216,7 @@ export function AuthPage() {
     // The allowlist trigger upserts profiles.full_name from this metadata.
     try {
       const { data, error } = await supabase.auth.signUp({
-        email: values.email,
+        email: normalizedEmail,
         password: values.password,
         options: { data: { full_name: values.fullName } },
       });
@@ -236,7 +330,11 @@ export function AuthPage() {
                     <Input
                       id="auth-email"
                       type="email"
+                      inputMode="email"
                       autoComplete="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       placeholder="you@company.com"
                       disabled={isSubmitting}
                       aria-invalid={emailError !== undefined}
@@ -290,13 +388,35 @@ export function AuthPage() {
                   </div>
                 </div>
 
+                {serverNotice && (
+                  <div
+                    role="status"
+                    className="mt-4 flex items-start gap-2 rounded-sm bg-accent px-3 py-2.5"
+                  >
+                    <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-green-700 dark:text-green-300" aria-hidden="true" />
+                    <p className="text-meta font-medium text-accent-foreground">{serverNotice}</p>
+                  </div>
+                )}
+
                 {serverError && (
                   <div
                     role="alert"
-                    className="mt-4 flex items-start gap-2 rounded-sm bg-pill-danger px-3 py-2.5"
+                    className="mt-4 space-y-2 rounded-sm bg-pill-danger px-3 py-2.5"
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-pill-danger-text" aria-hidden="true" />
-                    <p className="text-meta font-medium text-pill-danger-text">{serverError}</p>
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-pill-danger-text" aria-hidden="true" />
+                      <p className="text-meta font-medium text-pill-danger-text">{serverError}</p>
+                    </div>
+                    {needsEmailConfirm ? (
+                      <button
+                        type="button"
+                        disabled={isResettingPassword}
+                        onClick={() => void handleResendConfirmation()}
+                        className="ml-6 inline-flex min-h-[44px] items-center text-caption font-semibold text-pill-danger-text underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {isResettingPassword ? 'Resending…' : 'Resend confirmation email'}
+                      </button>
+                    ) : null}
                   </div>
                 )}
 
@@ -308,13 +428,26 @@ export function AuthPage() {
                 </Button>
               </form>
 
-              <Button
-                variant="ghost"
-                className="mt-2 w-full justify-start"
-                onClick={() => switchMode(mode === 'signin' ? 'register' : 'signin')}
-              >
-                {mode === 'signin' ? 'New here? Create an account' : 'Already set up? Sign in'}
-              </Button>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <Button
+                  variant="ghost"
+                  className="justify-start px-2"
+                  onClick={() => switchMode(mode === 'signin' ? 'register' : 'signin')}
+                >
+                  {mode === 'signin' ? 'New here? Create an account' : 'Already set up? Sign in'}
+                </Button>
+                {mode === 'signin' ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={isResettingPassword || isSubmitting}
+                    onClick={() => void handleForgotPassword()}
+                    className="px-2 text-muted-foreground"
+                  >
+                    {isResettingPassword ? 'Sending…' : 'Forgot password?'}
+                  </Button>
+                ) : null}
+              </div>
             </>
           )}
         </Card>

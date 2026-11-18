@@ -67,7 +67,11 @@ export function resolveFounderIdentity(
   email?: string | null,
 ): Founder {
   const haystack = `${fullName ?? ''} ${email ?? ''}`.toLowerCase();
-  if (haystack.includes('adarsh') || haystack.includes('aadarsh')) {
+  if (
+    haystack.includes('adarsh') ||
+    haystack.includes('aadarsh') ||
+    haystack.includes('aakash')
+  ) {
     return 'adarsh';
   }
   return 'rohit';
