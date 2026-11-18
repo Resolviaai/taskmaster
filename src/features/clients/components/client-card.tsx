@@ -109,7 +109,7 @@ export function ClientCard({ client, onEdit, onChangeStatus, onDelete }: ClientC
             <div title={project.name}>
               <ProgressBar
                 value={project.progressPercent}
-                label="Current Project"
+                label="Current project"
                 meta={deliverableMeta}
                 ariaLabel={`${project.name} progress`}
                 size="md"

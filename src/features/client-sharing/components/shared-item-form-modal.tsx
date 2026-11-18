@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 
 import { ModalSheet } from '@/components/common';
 import { Button } from '@/components/ui/button';
@@ -132,6 +133,19 @@ export function SharedItemFormModal({
       }
     >
       <form id={formId} onSubmit={handleFormSubmit} className="space-y-4" noValidate>
+        {clients.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-amber-100/80 p-3 text-meta text-foreground dark:bg-amber-600/15">
+            <span>Add a client in CRM first before tracking shared items.</span>
+            <Link
+              to="/clients"
+              onClick={onClose}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-card px-4 text-[13px] font-semibold text-foreground shadow-card transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Go to Clients
+            </Link>
+          </div>
+        ) : null}
+
         <div>
           <label htmlFor={`${formId}-client`} className="mb-1.5 block text-[13px] font-semibold text-foreground">
             Client <span className="text-red-600">*</span>

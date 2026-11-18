@@ -216,7 +216,7 @@ export function VoiceNoteCard({
           onClick={() => onConvertToTask(entry)}
         >
           <ListTodo className="h-4 w-4" aria-hidden="true" />
-          <span>Convert to Task</span>
+          <span>Convert to task</span>
         </Button>
 
         <div className="flex items-center gap-1.5">

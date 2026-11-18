@@ -143,7 +143,7 @@ export function IncomeHero({
   return (
     <section
       aria-label="Income received summary"
-      className="relative overflow-hidden rounded-lg bg-gradient-to-br from-green-900 via-green-900 to-green-950 p-5 text-white shadow-card ring-1 ring-inset ring-white/10 md:p-6"
+      className="relative overflow-hidden rounded-lg bg-gradient-to-br from-green-900 via-green-900 to-green-950 p-4 text-white shadow-card ring-1 ring-inset ring-white/10 sm:p-5 md:p-6"
     >
       {/* Subtle ambient depth glow */}
       <div
@@ -151,8 +151,8 @@ export function IncomeHero({
         className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-green-500/20 blur-3xl"
       />
 
-      <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0 space-y-2.5">
+      <div className="relative z-10 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+        <div className="relative z-10 min-w-0 space-y-1.5 pb-6 sm:space-y-2.5 sm:pb-0">
           <button
             type="button"
             onClick={onOpenMonthPicker}
@@ -173,7 +173,7 @@ export function IncomeHero({
                 srContext={`income received in ${month.label}`}
               />
             </p>
-            <p className="mt-1 text-meta text-white/75">
+            <p className="mt-1 text-meta text-white/80">
               Income received · {month.label} (cash basis)
             </p>
           </div>
@@ -198,8 +198,8 @@ export function IncomeHero({
           ) : null}
         </div>
 
-        {/* Daily cumulative received income area chart */}
-        <div className="relative h-24 w-full shrink-0 sm:h-28 sm:w-56 md:w-64">
+        {/* Daily cumulative received income area chart (tucked along bottom on mobile to match Reference Screen 4 ~160-180px height) */}
+        <div className="pointer-events-none absolute -bottom-4 -right-4 h-20 w-44 opacity-70 sm:pointer-events-auto sm:static sm:h-28 sm:w-56 sm:shrink-0 sm:opacity-100 md:w-64">
           <svg
             viewBox={`0 0 ${chartWidth} ${chartHeight}`}
             preserveAspectRatio="none"
@@ -228,7 +228,7 @@ export function IncomeHero({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="pointer-events-none absolute bottom-0 right-0 text-[11px] font-medium text-white/55">
+          <span className="pointer-events-none hidden sm:inline absolute bottom-0 right-0 text-[12px] font-medium text-white/70">
             {hasIncome ? 'Cumulative daily inflow' : 'No inflow yet'}
           </span>
         </div>

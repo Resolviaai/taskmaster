@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { CalendarCheck, CalendarOff, Clock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Ban, CalendarCheck, CalendarOff, Check, Clock, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import {
   CardListSkeleton,
@@ -253,11 +253,18 @@ export function AvailabilityPage() {
       {/* Shared 7-day weekly glance */}
       {!entriesQuery.isLoading && !entriesQuery.isError ? (
         <Card className="p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-h2 text-foreground">Next 7 days</h2>
-            <span className="text-[12px] text-muted-foreground">
-              Red = unavailable · Green = available override
-            </span>
+            <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                <Ban className="h-3.5 w-3.5 text-pill-danger-text" aria-hidden="true" />
+                <span>Unavailable</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Check className="h-3.5 w-3.5 text-green-700 dark:text-green-300" aria-hidden="true" />
+                <span>Available override</span>
+              </span>
+            </div>
           </div>
           <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
             {nextSevenDays.map((day) => {
@@ -272,27 +279,36 @@ export function AvailabilityPage() {
                       : 'border-border bg-secondary/40'
                   }`}
                 >
-                  <span className="text-[11px] font-medium text-muted-foreground">
+                  <span className="text-[12px] font-medium text-muted-foreground">
                     {day.weekday}
                   </span>
                   <span className="mt-0.5 text-[15px] font-bold tabular-nums text-foreground">
                     {day.dayNum}
                   </span>
-                  <div className="mt-1.5 flex h-2 items-center gap-1">
+                  <div className="mt-1.5 flex h-4 items-center gap-1">
                     {hasUnavailable ? (
                       <span
                         title="Unavailable block scheduled"
-                        className="h-2 w-2 rounded-full bg-red-600"
-                      />
+                        className="inline-flex items-center justify-center rounded-full bg-pill-danger p-0.5 text-pill-danger-text"
+                      >
+                        <Ban className="h-3 w-3" aria-hidden="true" />
+                        <span className="sr-only">Unavailable block scheduled</span>
+                      </span>
                     ) : null}
                     {hasAvailable ? (
                       <span
-                        title="Available block scheduled"
-                        className="h-2 w-2 rounded-full bg-green-500"
-                      />
+                        title="Available override scheduled"
+                        className="inline-flex items-center justify-center rounded-full bg-pill-success p-0.5 text-green-700 dark:text-green-300"
+                      >
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                        <span className="sr-only">Available override scheduled</span>
+                      </span>
                     ) : null}
                     {!hasUnavailable && !hasAvailable ? (
-                      <span className="h-1.5 w-1.5 rounded-full bg-border" />
+                      <span className="inline-flex items-center justify-center text-faint">
+                        <Minus className="h-3 w-3" aria-hidden="true" />
+                        <span className="sr-only">No blocks scheduled</span>
+                      </span>
                     ) : null}
                   </div>
                 </div>
@@ -341,7 +357,7 @@ export function AvailabilityPage() {
           onAction={() => setModalOpen(true)}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {filteredEntries.map((entry) => {
             const owner = memberById.get(entry.user_id);
             const ownerName = owner?.full_name || owner?.email || 'Founder';

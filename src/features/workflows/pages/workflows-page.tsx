@@ -369,12 +369,12 @@ export function WorkflowsPage() {
             'inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-all duration-150 sm:flex-initial',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             topSection === 'runs'
-              ? 'bg-lime-300 text-green-900 shadow-card dark:bg-lime-300/20 dark:text-lime-300'
+              ? 'bg-card text-foreground shadow-card'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
           <Play className="h-4 w-4" aria-hidden="true" />
-          <span>Active Runs</span>
+          <span>Active runs</span>
           <span className="tabular-nums opacity-80">({activeRunsCount})</span>
         </button>
 
@@ -386,7 +386,7 @@ export function WorkflowsPage() {
             'inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-all duration-150 sm:flex-initial',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             topSection === 'templates'
-              ? 'bg-lime-300 text-green-900 shadow-card dark:bg-lime-300/20 dark:text-lime-300'
+              ? 'bg-card text-foreground shadow-card'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >

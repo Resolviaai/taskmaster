@@ -58,7 +58,7 @@ export function TeamPage() {
         actions={
           <Link
             to="/availability"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <CalendarCheck className="h-4 w-4" aria-hidden="true" />
             <span>Availability</span>
@@ -133,7 +133,7 @@ export function TeamPage() {
                   <div className="rounded-sm bg-secondary/60 p-3">
                     <div className="flex items-center gap-1.5 text-muted-foreground">
                       <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="text-[11px] font-semibold">Open tasks</span>
+                      <span className="text-[12px] font-semibold">Open tasks</span>
                     </div>
                     <p className="mt-1 text-stat tabular-nums text-foreground">
                       {summary?.openTaskCount ?? 0}
@@ -146,7 +146,7 @@ export function TeamPage() {
                         className={`h-3.5 w-3.5 ${(summary?.overdueTaskCount ?? 0) > 0 ? 'text-red-600 dark:text-pill-danger-text' : ''}`}
                         aria-hidden="true"
                       />
-                      <span className="text-[11px] font-semibold">Overdue</span>
+                      <span className="text-[12px] font-semibold">Overdue</span>
                     </div>
                     <p
                       className={`mt-1 text-stat tabular-nums ${(summary?.overdueTaskCount ?? 0) > 0 ? 'text-red-600 dark:text-pill-danger-text' : 'text-foreground'}`}
@@ -158,7 +158,7 @@ export function TeamPage() {
                   <div className="rounded-sm bg-secondary/60 p-3">
                     <div className="flex items-center gap-1.5 text-muted-foreground">
                       <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="text-[11px] font-semibold">Active projects</span>
+                      <span className="text-[12px] font-semibold">Active projects</span>
                     </div>
                     <p className="mt-1 text-stat tabular-nums text-foreground">
                       {summary?.activeProjects.length ?? 0}
@@ -177,7 +177,7 @@ export function TeamPage() {
                         <Link
                           key={proj.id}
                           to={`/projects/${proj.id}`}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-secondary px-3 text-[12px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-secondary px-3.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span>{proj.name}</span>
                           <ExternalLink className="h-3 w-3 text-faint" aria-hidden="true" />
@@ -194,7 +194,7 @@ export function TeamPage() {
                   {member.email ? (
                     <a
                       href={`mailto:${member.email}`}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-secondary px-3.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-secondary px-3.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Mail className="h-4 w-4" aria-hidden="true" />
                       <span>Email</span>
@@ -203,7 +203,7 @@ export function TeamPage() {
                   {member.phone ? (
                     <a
                       href={`tel:${member.phone}`}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-secondary px-3.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-secondary px-3.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Phone className="h-4 w-4" aria-hidden="true" />
                       <span>Call</span>
@@ -223,18 +223,18 @@ export function TeamPage() {
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </IconTile>
           <div>
-            <h3 className="text-[15px] font-bold text-foreground">
-              {organization?.name ?? 'Resolvia'} · Private Two-Founder Workspace
-            </h3>
+            <h2 className="text-[15px] font-bold text-foreground">
+              {organization?.name ?? 'Resolvia'} · Private two-founder workspace
+            </h2>
             <p className="mt-0.5 text-meta text-muted-foreground">
-              Access is restricted in PostgreSQL to the two allowlisted co-founders sharing full peer permissions.
+              Access is enforced at the system level for the two allowlisted co-founders sharing full peer permissions.
             </p>
           </div>
         </div>
 
         <Link
           to="/settings"
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-secondary px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-secondary px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Workspace settings
         </Link>

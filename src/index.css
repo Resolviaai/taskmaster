@@ -8,6 +8,8 @@
  * accents shift to green-300/400; tints recomputed as translucent fills for AA.
  */
 :root {
+  color-scheme: light;
+
   --background: #f6f7f2;
   --foreground: #17241b;
   --card: #ffffff;
@@ -25,15 +27,15 @@
   --muted: #f1f3ec;
   --muted-foreground: #55645a;
 
-  /* text-muted (dates, counts, hints) and text-disabled */
-  --faint: #8b958b;
+  /* text-muted (dates, counts, hints) and text-disabled — AA ≥ 4.76:1 */
+  --faint: #647166;
   --disabled: #b9c1b8;
 
   /* green-100 tint: active chips, tinted icon tiles, "View All" actions */
   --accent: #e2f0df;
   --accent-foreground: #1f5535;
 
-  --destructive: #d64545;
+  --destructive: #c23232;
   --destructive-foreground: #ffffff;
 
   --border: #e7eae2;
@@ -46,24 +48,31 @@
   /* radius-md — standard cards; see tailwind radius tokens for the full scale */
   --radius: 16px;
 
-  /* Status / priority pill tints (§2.5, §2.6) */
+  /* Elevation shadows (§6) */
+  --shadow-card: 0 1px 2px rgba(23, 42, 30, 0.05), 0 2px 8px rgba(23, 42, 30, 0.04);
+  --shadow-float: 0 4px 10px rgba(23, 42, 30, 0.08), 0 8px 24px rgba(23, 42, 30, 0.1);
+  --shadow-brand: 0 4px 14px rgba(29, 59, 42, 0.35);
+
+  /* Status / priority pill tints (§2.5, §2.6) — WCAG 2.1 AA ≥ 4.95:1 */
   --pill-success-bg: #e2f0df;
   --pill-success-text: #1f5535;
   --pill-completed-bg: #e2f0df;
   --pill-completed-text: #27693d;
   --pill-warn-bg: #fbf0d7;
-  --pill-warn-text: #c08a2d;
+  --pill-warn-text: #8a5e14;
   --pill-muted-bg: #f1f3ec;
   --pill-muted-text: #55645a;
   --pill-danger-bg: #fae3e3;
-  --pill-danger-text: #d64545;
+  --pill-danger-text: #b82e2e;
   --pill-info-bg: #ddf0ee;
-  --pill-info-text: #2e8f87;
-  --pill-solid-bg: #d64545;
+  --pill-info-text: #1e6d66;
+  --pill-solid-bg: #c23232;
   --pill-solid-text: #ffffff;
 }
 
 .dark {
+  color-scheme: dark;
+
   --background: #0f1a13;
   --foreground: #edf3ea;
   --card: #16241b;
@@ -71,8 +80,8 @@
   --popover: #16241b;
   --popover-foreground: #edf3ea;
 
-  /* Primary = green-600 on dark for visibility (documented choice, §15) */
-  --primary: #338a4d;
+  /* Primary on dark — AA ≥ 5.29:1 with #ffffff (§15) */
+  --primary: #2b7a44;
   --primary-foreground: #ffffff;
 
   --secondary: #1c2b20;
@@ -86,7 +95,7 @@
   --accent: rgba(76, 169, 100, 0.16);
   --accent-foreground: #a5d1a0;
 
-  --destructive: #d64545;
+  --destructive: #c23232;
   --destructive-foreground: #ffffff;
 
   --border: rgba(255, 255, 255, 0.08);
@@ -95,6 +104,11 @@
 
   --surface: #16241b;
   --surface-muted: #1c2b20;
+
+  /* Dark elevation shadows with subtle 1px inner highlight ring (§6, §11) */
+  --shadow-card: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-float: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-brand: 0 4px 14px rgba(0, 0, 0, 0.45);
 
   --pill-success-bg: rgba(76, 169, 100, 0.16);
   --pill-success-text: #a5d1a0;
@@ -108,7 +122,7 @@
   --pill-danger-text: #f08a8a;
   --pill-info-bg: rgba(46, 143, 135, 0.2);
   --pill-info-text: #7cc8c0;
-  --pill-solid-bg: #d64545;
+  --pill-solid-bg: #c23232;
   --pill-solid-text: #ffffff;
 }
 
@@ -148,5 +162,17 @@
   /* Safe-area padding for bottom nav (§10) */
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* Global reduced-motion respect (DESIGN-SYSTEM.md §12) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

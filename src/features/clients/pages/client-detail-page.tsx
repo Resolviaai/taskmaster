@@ -349,7 +349,7 @@ export function ClientDetailPage() {
               {client.phone ? (
                 <a
                   href={`tel:${client.phone}`}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-secondary px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-secondary px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <Phone className="h-4 w-4" aria-hidden="true" />
                   <span>Call</span>
@@ -369,7 +369,7 @@ export function ClientDetailPage() {
               {client.email ? (
                 <a
                   href={`mailto:${client.email}`}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-secondary px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-secondary px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <Mail className="h-4 w-4" aria-hidden="true" />
                   <span>Email</span>
@@ -446,11 +446,11 @@ export function ClientDetailPage() {
 
         {/* Right pane: Tabbed Hub */}
         <section className="min-w-0 space-y-4">
-          {/* Scrollable tab bar (≥44px touch targets) */}
+          {/* Scrollable on mobile, wrapped on desktop (≥44px touch targets) */}
           <div
             role="tablist"
             aria-label="Client sections"
-            className="flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:overflow-visible"
           >
             {CLIENT_DETAIL_TABS.map((tab) => {
               const isSelected = activeTab === tab.id;
@@ -500,7 +500,7 @@ export function ClientDetailPage() {
               isMutating={setPrimaryMutation.isPending || deleteContactMutation.isPending}
             />
           ) : activeTab === 'projects' ? (
-            <ClientProjectsTab projects={hub.projects} />
+            <ClientProjectsTab projects={hub.projects} clientId={client.id} />
           ) : activeTab === 'invoices' ? (
             <ClientInvoicesPaymentsTab
               invoices={hub.invoices}

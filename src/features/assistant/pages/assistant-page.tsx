@@ -272,12 +272,16 @@ export function AiAssistantPage() {
     <div className="space-y-5">
       <PageHeader
         title="AI Assistant"
-        subtitle="Permission-aware operational copilot over live Resolvia data."
+        subtitle={`Permission-aware operational copilot over live ${organization?.name ?? 'workspace'} data.`}
         badge={
-          <StatusBadge
-            tone="success"
-            label="Read-only · Confirmed writes"
-          />
+          <>
+            <span className="sm:hidden">
+              <StatusBadge tone="success" label="Read-only" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <StatusBadge tone="success" label="Read-only · Confirmed writes" />
+            </span>
+          </>
         }
         actions={
           <div className="flex items-center gap-2">
@@ -286,11 +290,11 @@ export function AiAssistantPage() {
                 variant="secondary"
                 size="sm"
                 onClick={() => setMobileDrawerOpen(true)}
-                className="min-h-[44px] lg:hidden"
+                className="min-h-[44px] min-w-[44px] px-3 sm:px-4 lg:hidden"
                 aria-label="Open conversations list"
               >
                 <History className="h-4 w-4" aria-hidden="true" />
-                <span>Chats</span>
+                <span className="hidden sm:inline">Chats</span>
               </Button>
             ) : null}
 
@@ -298,10 +302,11 @@ export function AiAssistantPage() {
               variant="primary"
               size="sm"
               onClick={handleStartNewChat}
-              className="min-h-[44px]"
+              className="min-h-[44px] min-w-[44px] px-3 sm:px-4"
+              aria-label="New chat"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>New chat</span>
+              <span className="hidden sm:inline">New chat</span>
             </Button>
           </div>
         }
@@ -311,7 +316,7 @@ export function AiAssistantPage() {
       <div
         role="tablist"
         aria-label="AI Assistant sections"
-        className="inline-flex rounded-full bg-secondary p-1"
+        className="flex w-full rounded-full bg-secondary p-1 sm:inline-flex sm:w-auto"
       >
         <button
           type="button"
@@ -321,14 +326,14 @@ export function AiAssistantPage() {
           aria-controls="assistant-panel-chat"
           onClick={() => setActiveTab('chat')}
           className={cn(
-            'inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors duration-150 ease-brand',
+            'inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-semibold transition-colors duration-150 ease-brand sm:flex-initial sm:px-4',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             activeTab === 'chat'
               ? 'bg-card text-foreground shadow-card'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
-          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Assistant</span>
         </button>
 
@@ -340,16 +345,16 @@ export function AiAssistantPage() {
           aria-controls="assistant-panel-memory"
           onClick={() => setActiveTab('memory')}
           className={cn(
-            'inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors duration-150 ease-brand',
+            'inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-semibold transition-colors duration-150 ease-brand sm:flex-initial sm:px-4',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             activeTab === 'memory'
               ? 'bg-card text-foreground shadow-card'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
-          <Brain className="h-4 w-4" aria-hidden="true" />
-          <span>Workspace memory</span>
-          <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold tabular-nums text-accent-foreground">
+          <Brain className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">Workspace memory</span>
+          <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold tabular-nums text-accent-foreground">
             {activeMemoryCount}
           </span>
         </button>
@@ -383,7 +388,7 @@ export function AiAssistantPage() {
           </aside>
 
           {/* Main conversation canvas */}
-          <div className="flex min-h-[60dvh] flex-col rounded-md bg-card shadow-card dark:border dark:border-border">
+          <div className="flex min-h-[60dvh] flex-col rounded-md bg-card shadow-card dark:border dark:border-border lg:h-[calc(100dvh-13rem)] lg:overflow-hidden">
             {/* Active thread header */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 md:px-5">
               <div className="min-w-0">
@@ -393,13 +398,13 @@ export function AiAssistantPage() {
                     : 'New operational briefing'}
                 </h2>
                 <p className="text-caption text-muted-foreground">
-                  Queries live workspace tables through your session permissions · Vault contents
+                  Queries live workspace records through your session permissions · Vault contents
                   excluded
                 </p>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-caption font-semibold text-accent-foreground">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>RLS read-only</span>
+                <span>Read-only access</span>
               </span>
             </div>
 
@@ -497,7 +502,7 @@ export function AiAssistantPage() {
             {/* Bottom Prompt Composer */}
             <div className="border-t border-border p-3.5 md:p-4">
               {messages.length > 0 ? (
-                <div className="mb-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="mb-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {ASSISTANT_QUICK_PROMPTS.map((item) => (
                     <button
                       key={item.id}

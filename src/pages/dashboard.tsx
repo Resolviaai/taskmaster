@@ -58,6 +58,7 @@ import {
 } from '@/hooks/use-dashboard-tasks';
 import { formatInr, formatMoneySrLabel, initialsOf } from '@/lib/format';
 import { mascotUrl, type Founder, type PoseSlug } from '@/lib/mascots';
+import { TASK_TYPE_META } from '@/schemas/enums';
 import { useUiStore } from '@/stores/ui-store';
 
 /**
@@ -428,7 +429,7 @@ function FocusBannerCard({
       className="sage-banner group relative flex min-h-[140px] items-end gap-3 overflow-hidden rounded-lg p-5 shadow-card ring-1 ring-inset ring-white/10 transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <FocusBannerBackdrop />
-      <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-1 pr-28">
+      <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-1 pr-2 sm:pr-28">
         <span className="text-caption text-white/85">Today’s focus</span>
         <span className="line-clamp-2 text-[22px] font-extrabold leading-tight tracking-tight text-white">
           {state.title}
@@ -439,7 +440,7 @@ function FocusBannerCard({
         src={mascotUrl(founder, state.pose)}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-2 right-16 z-10 h-24 w-24 select-none drop-shadow-sm"
+        className="pointer-events-none absolute -bottom-2 right-16 z-10 hidden h-24 w-24 select-none drop-shadow-sm sm:block"
       />
       <span
         aria-hidden="true"
@@ -624,7 +625,13 @@ interface TaskRowProps {
 function TaskRow({ item, timeZone, todayKey, tomorrowKey, onComplete, completing }: TaskRowProps) {
   const { task } = item;
   const metaParts: string[] = [taskDueLabel(task.due_at, timeZone, todayKey, tomorrowKey)];
-  if (task.task_type.trim().length > 0) metaParts.push(capitalize(task.task_type.trim()));
+  const rawTaskType = task.task_type.trim();
+  if (rawTaskType.length > 0) {
+    const typeLabel =
+      (TASK_TYPE_META as Record<string, { label: string } | undefined>)[rawTaskType]?.label ??
+      capitalize(rawTaskType.replace(/_/g, ' '));
+    metaParts.push(typeLabel);
+  }
   const assigneeLabel = item.assignees
     .map((assignee) => firstNameOf(assignee.fullName, assignee.email))
     .filter((name) => name.length > 0)
@@ -648,7 +655,7 @@ function TaskRow({ item, timeZone, todayKey, tomorrowKey, onComplete, completing
           >
             <span
               aria-hidden="true"
-              className="h-5 w-5 rounded-full border-2 border-disabled transition-colors hover:border-ring"
+              className="h-5 w-5 rounded-full border-2 border-muted-foreground/75 transition-colors hover:border-ring"
             />
           </button>
         )}
@@ -898,8 +905,8 @@ const TRANSACTION_ICON: Record<MoneyTone, { icon: ReactNode; tint: IconTileProps
 
 const AMOUNT_CLASS: Record<MoneyTone, string> = {
   // §2.7 money colors — sign always present; color is reinforcement only.
-  positive: 'text-green-600 dark:text-green-300',
-  negative: 'text-red-600 dark:text-pill-danger-text',
+  positive: 'text-green-700 dark:text-green-300',
+  negative: 'text-pill-danger-text',
   neutral: 'text-foreground',
 };
 
@@ -1021,7 +1028,7 @@ function GoalSection({ goal }: { goal: UseQueryResult<ActiveMoneyGoal | null, Er
                 {moneyAmount(goal.data.contributed_amount, goal.data.currency)} of{' '}
                 {moneyAmount(goal.data.target_amount, goal.data.currency)}
               </span>
-              <span className="shrink-0 font-semibold text-green-600 tabular-nums dark:text-green-300">
+              <span className="shrink-0 font-semibold text-green-700 tabular-nums dark:text-green-300">
                 {goal.data.progress_percent}%
               </span>
             </span>
@@ -1260,7 +1267,7 @@ export function DashboardPage() {
         subtitle: `${moneyAmount(activeGoal.contributed_amount, activeGoal.currency)} of ${moneyAmount(
           activeGoal.target_amount,
           activeGoal.currency,
-        )} raised`,
+        )} contributed`,
         pose: '19-progress',
       };
     }

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
   BookOpen,
+  ChevronDown,
   ChevronRight,
   Clock,
   Folder,
@@ -189,10 +190,11 @@ export function KnowledgePage() {
             <Button
               variant="secondary"
               onClick={() => setTaxonomyOpen(true)}
-              className="min-h-[44px]"
+              aria-label="Manage categories and tags"
+              className="min-h-[44px] min-w-[44px] px-3 sm:px-4"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Categories & Tags</span>
+              <span className="hidden sm:inline">Categories &amp; tags</span>
             </Button>
             <Button
               variant="primary"
@@ -226,7 +228,7 @@ export function KnowledgePage() {
               aria-label="Filter by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-11 w-full appearance-none rounded-full border border-input bg-card pl-10 pr-7 text-[13px] font-medium text-foreground shadow-card transition-colors focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
+              className="h-11 w-full appearance-none rounded-full border border-input bg-card pl-10 pr-9 text-[13px] font-medium text-foreground shadow-card transition-colors focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="all">All categories</option>
               <option value="uncategorized">Uncategorized</option>
@@ -236,6 +238,10 @@ export function KnowledgePage() {
                 </option>
               ))}
             </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 h-4 w-4 text-faint"
+            />
           </div>
 
           <div className="relative flex items-center sm:w-44">
@@ -247,7 +253,7 @@ export function KnowledgePage() {
               aria-label="Filter by tag"
               value={tagFilter}
               onChange={(e) => setTagFilter(e.target.value)}
-              className="h-11 w-full appearance-none rounded-full border border-input bg-card pl-10 pr-7 text-[13px] font-medium text-foreground shadow-card transition-colors focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
+              className="h-11 w-full appearance-none rounded-full border border-input bg-card pl-10 pr-9 text-[13px] font-medium text-foreground shadow-card transition-colors focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="all">All tags</option>
               {tags.map((tag) => (
@@ -256,6 +262,10 @@ export function KnowledgePage() {
                 </option>
               ))}
             </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 h-4 w-4 text-faint"
+            />
           </div>
         </div>
       </div>
@@ -396,6 +406,7 @@ export function KnowledgePage() {
         open={taxonomyOpen}
         onClose={() => setTaxonomyOpen(false)}
         organizationId={orgId}
+        organizationName={organization?.name}
         categories={categories}
         tags={tags}
       />

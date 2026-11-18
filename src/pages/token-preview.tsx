@@ -100,7 +100,7 @@ const semanticSwatches: Array<{ label: string; className: string }> = [
 ];
 
 const typeRoles: Array<{ role: string; spec: string; sample: ReactNode }> = [
-  { role: 'display', spec: '28/34 · 800', sample: <span className="text-display">Good morning, Rohit 👋</span> },
+  { role: 'display', spec: '28/34 · 800', sample: <span className="text-display">Good morning, Rohit</span> },
   { role: 'h1 — page title', spec: '24/30 · 700', sample: <span className="text-h1">Finance</span> },
   {
     role: 'hero money',
@@ -257,18 +257,18 @@ export function TokenPreview() {
                 <p className="truncate text-body font-semibold">Invoice #INV-0042</p>
                 <p className="text-meta text-faint">Received today</p>
               </div>
-              <p className="text-body font-bold tabular-nums text-green-600">+ ₹12,200</p>
+              <p className="text-body font-bold tabular-nums text-green-700 dark:text-green-300">+ ₹12,200</p>
             </Card>
 
             <Card className="flex items-center gap-3">
               <IconTile tint="red" size="md">
-                <ArrowDownLeft className="h-5 w-5" />
+                <ArrowDownLeft className="h-5 w-5" aria-hidden="true" />
               </IconTile>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-semibold">Rent — November</p>
                 <p className="text-meta text-faint">Paid 2 days ago</p>
               </div>
-              <p className="text-body font-bold tabular-nums text-red-600">− ₹15,000</p>
+              <p className="text-body font-bold tabular-nums text-pill-danger-text">− ₹15,000</p>
             </Card>
           </div>
 
@@ -307,7 +307,7 @@ export function TokenPreview() {
             <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
               <div className="progress-fill h-full rounded-full" style={{ width: '67%' }} />
             </div>
-            <p className="text-right text-caption text-green-600">67%</p>
+            <p className="text-right text-caption text-green-700 dark:text-green-300">67%</p>
           </Card>
         </Section>
 
@@ -334,7 +334,7 @@ export function TokenPreview() {
                 Error state
               </label>
               <Input id="demo-error" defaultValue="₹-50" className="border-destructive" />
-              <p className="text-caption text-red-600">Enter a positive amount</p>
+              <p className="text-caption text-pill-danger-text">Enter a positive amount</p>
             </div>
           </Card>
         </Section>
@@ -409,8 +409,12 @@ export function TokenPreview() {
           </Card>
         </Section>
 
-        <p className="text-meta text-faint">
-          Toggle ☀/🌙 top-right — every element above must stay AA-legible in both themes.
+        <p className="flex items-center gap-1.5 text-meta text-faint">
+          <span>Toggle</span>
+          <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span aria-hidden="true">/</span>
+          <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>top-right — every element above must stay AA-legible in both themes.</span>
         </p>
       </main>
     </div>

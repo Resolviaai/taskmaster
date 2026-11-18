@@ -43,6 +43,7 @@ export function SettingsPage() {
   const [savingProfile, setSavingProfile] = React.useState(false);
   const [savingPassword, setSavingPassword] = React.useState(false);
   const [showPassword, setShowPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [signOutDialogOpen, setSignOutDialogOpen] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
 
@@ -210,7 +211,7 @@ export function SettingsPage() {
                   if (dark) toggleTheme();
                 }}
                 className={cn(
-                  'flex min-h-[56px] items-center justify-center gap-2 rounded-sm border px-4 text-[14px] font-semibold transition-colors',
+                  'flex min-h-[56px] items-center justify-center gap-2 rounded-sm border px-4 text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   !dark
                     ? 'border-green-500 bg-lime-300/40 text-foreground dark:bg-lime-300/20'
                     : 'border-border bg-secondary/40 text-muted-foreground hover:text-foreground',
@@ -227,7 +228,7 @@ export function SettingsPage() {
                   if (!dark) toggleTheme();
                 }}
                 className={cn(
-                  'flex min-h-[56px] items-center justify-center gap-2 rounded-sm border px-4 text-[14px] font-semibold transition-colors',
+                  'flex min-h-[56px] items-center justify-center gap-2 rounded-sm border px-4 text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   dark
                     ? 'border-green-500 bg-accent text-accent-foreground'
                     : 'border-border bg-secondary/40 text-muted-foreground hover:text-foreground',
@@ -255,25 +256,25 @@ export function SettingsPage() {
 
             <dl className="grid grid-cols-2 gap-3 pt-1">
               <div className="rounded-sm bg-secondary/50 px-3.5 py-2.5">
-                <dt className="text-[11px] font-semibold text-muted-foreground">Organization</dt>
+                <dt className="text-[12px] font-semibold text-muted-foreground">Organization</dt>
                 <dd className="mt-0.5 text-[14px] font-bold text-foreground">
                   {organization?.name ?? 'Resolvia'}
                 </dd>
               </div>
               <div className="rounded-sm bg-secondary/50 px-3.5 py-2.5">
-                <dt className="text-[11px] font-semibold text-muted-foreground">Default currency</dt>
+                <dt className="text-[12px] font-semibold text-muted-foreground">Default currency</dt>
                 <dd className="mt-0.5 text-[14px] font-bold text-foreground">
                   {organization?.default_currency ?? 'INR'}
                 </dd>
               </div>
               <div className="rounded-sm bg-secondary/50 px-3.5 py-2.5">
-                <dt className="text-[11px] font-semibold text-muted-foreground">Timezone</dt>
+                <dt className="text-[12px] font-semibold text-muted-foreground">Timezone</dt>
                 <dd className="mt-0.5 text-[14px] font-bold text-foreground">
                   {organization?.timezone ?? 'Asia/Kolkata'}
                 </dd>
               </div>
               <div className="rounded-sm bg-secondary/50 px-3.5 py-2.5">
-                <dt className="text-[11px] font-semibold text-muted-foreground">Peer founders</dt>
+                <dt className="text-[12px] font-semibold text-muted-foreground">Peer founders</dt>
                 <dd className="mt-0.5 text-[14px] font-bold tabular-nums text-foreground">
                   {orgMembers.length} active
                 </dd>
@@ -314,7 +315,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-0.5 top-0.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+                  className="absolute right-0.5 top-0.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -334,13 +335,28 @@ export function SettingsPage() {
               <label htmlFor="settings-confirm" className="mb-1.5 block text-[13px] font-semibold text-foreground">
                 Confirm new password
               </label>
-              <Input
-                id="settings-confirm"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                placeholder="Re-enter new password"
-                {...passwordForm.register('confirmPassword')}
-              />
+              <div className="relative">
+                <Input
+                  id="settings-confirm"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder="Re-enter new password"
+                  className="pr-12"
+                  {...passwordForm.register('confirmPassword')}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="absolute right-0.5 top-0.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
               {passwordForm.formState.errors.confirmPassword ? (
                 <p className="mt-1 text-[12px] font-medium text-red-600 dark:text-pill-danger-text">
                   {passwordForm.formState.errors.confirmPassword.message}
@@ -377,8 +393,8 @@ export function SettingsPage() {
 
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <Link
-              to="/notifications"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+              to="/notifications?tab=preferences"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               <span>Notification preferences</span>

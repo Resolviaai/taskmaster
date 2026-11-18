@@ -158,9 +158,9 @@ export function Money({
 
   const colorClass =
     effectiveDirection === 'positive'
-      ? 'text-green-600 dark:text-green-300'
+      ? 'text-green-700 dark:text-green-300'
       : effectiveDirection === 'negative'
-        ? 'text-red-600 dark:text-pill-danger-text'
+        ? 'text-pill-danger-text'
         : '';
 
   const spokenSign =

@@ -213,7 +213,7 @@ export function InboxPage() {
           />
         )
       ) : (
-        <div className="space-y-3">
+        <div className="max-w-4xl space-y-3">
           {filteredItems.map((entry) => (
             <InboxItemCard
               key={entry.item.id}

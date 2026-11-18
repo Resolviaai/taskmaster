@@ -193,21 +193,21 @@ export function AvailabilityFormModal({
               <button
                 type="button"
                 onClick={() => applyPreset('2h')}
-                className="inline-flex min-h-[40px] items-center rounded-full bg-secondary px-3.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="inline-flex min-h-[44px] items-center rounded-full bg-secondary px-3.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Next 2 hours
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset('rest-today')}
-                className="inline-flex min-h-[40px] items-center rounded-full bg-secondary px-3.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="inline-flex min-h-[44px] items-center rounded-full bg-secondary px-3.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Rest of today
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset('tomorrow')}
-                className="inline-flex min-h-[40px] items-center rounded-full bg-secondary px-3.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="inline-flex min-h-[44px] items-center rounded-full bg-secondary px-3.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Tomorrow (all day)
               </button>

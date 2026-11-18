@@ -99,7 +99,6 @@ export function ClientSharingPage() {
   const orgId = organization?.id;
   const userId = user?.id;
 
-  const searchInputRef = React.useRef<HTMLInputElement>(null);
   const [searchText, setSearchText] = React.useState('');
   const [debouncedQuery, setDebouncedQuery] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<SharingFilterValue>('all');
@@ -270,14 +269,6 @@ export function ClientSharingPage() {
     setDebouncedQuery('');
   };
 
-  const focusSearch = () => {
-    searchInputRef.current?.focus();
-    searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  };
-
-  const headerIconBtn =
-    'inline-flex h-11 w-11 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-all duration-150 ease-brand hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:border dark:border-border';
-
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Page Header */}
@@ -285,32 +276,21 @@ export function ClientSharingPage() {
         title="Client Info-Sharing"
         subtitle="Track what was requested, versioned, and shared with each client."
         actions={
-          <>
-            <button
-              type="button"
-              onClick={focusSearch}
-              aria-label="Search shared items"
-              className={headerIconBtn}
-            >
-              <Search className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCreateModalOpen(true)}
-              aria-label="Track new shared item"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-card transition-all duration-150 ease-brand hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto sm:gap-1.5 sm:px-4"
-            >
-              <Plus className="h-5 w-5" aria-hidden="true" />
-              <span className="hidden text-[14px] font-semibold sm:inline">Track item</span>
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => setCreateModalOpen(true)}
+            aria-label="Track new shared item"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-card transition-all duration-150 ease-brand hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto sm:gap-1.5 sm:px-4"
+          >
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            <span className="hidden text-[14px] font-semibold sm:inline">Track item</span>
+          </button>
         }
       />
 
       {/* Search + Client filter dropdown */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
         <SearchInput
-          ref={searchInputRef}
           value={searchText}
           onChange={setSearchText}
           onDebouncedChange={setDebouncedQuery}
@@ -345,50 +325,52 @@ export function ClientSharingPage() {
         />
       ) : (
         <>
-          {/* Compact 3-tile overview strip */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <button
-              type="button"
-              onClick={() =>
-                setStatusFilter((prev) => (prev === 'pending' ? 'all' : 'pending'))
-              }
-              className="flex min-h-[72px] items-center gap-3 rounded-md border border-transparent bg-card p-4 text-left shadow-card transition-all duration-150 ease-brand hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-border"
-            >
-              <IconTile tint="amber" size="md">
-                <Clock className="h-5 w-5" aria-hidden="true" />
-              </IconTile>
-              <div>
-                <p className="text-stat tabular-nums text-foreground">
-                  {summaryCounts.counts.pending}
-                </p>
-                <p className="text-meta text-muted-foreground">Pending delivery</p>
-              </div>
-            </button>
+          {/* Compact 3-tile overview strip (hidden when workspace has no tracked items yet) */}
+          {allItems.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setStatusFilter((prev) => (prev === 'pending' ? 'all' : 'pending'))
+                }
+                className="flex min-h-[72px] items-center gap-3 rounded-md border border-transparent bg-card p-4 text-left shadow-card transition-all duration-150 ease-brand hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-border"
+              >
+                <IconTile tint="amber" size="md">
+                  <Clock className="h-5 w-5" aria-hidden="true" />
+                </IconTile>
+                <div>
+                  <p className="text-stat tabular-nums text-foreground">
+                    {summaryCounts.counts.pending}
+                  </p>
+                  <p className="text-meta text-muted-foreground">Pending delivery</p>
+                </div>
+              </button>
 
-            <div className="flex min-h-[72px] items-center gap-3 rounded-md border border-transparent bg-card p-4 shadow-card dark:border-border">
-              <IconTile tint="green" size="md">
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              </IconTile>
-              <div>
-                <p className="text-stat tabular-nums text-foreground">
-                  {summaryCounts.counts.shared + summaryCounts.counts.updated}
-                </p>
-                <p className="text-meta text-muted-foreground">Shared &amp; updated</p>
+              <div className="flex min-h-[72px] items-center gap-3 rounded-md border border-transparent bg-card p-4 shadow-card dark:border-border">
+                <IconTile tint="green" size="md">
+                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                </IconTile>
+                <div>
+                  <p className="text-stat tabular-nums text-foreground">
+                    {summaryCounts.counts.shared + summaryCounts.counts.updated}
+                  </p>
+                  <p className="text-meta text-muted-foreground">Shared &amp; updated</p>
+                </div>
+              </div>
+
+              <div className="flex min-h-[72px] items-center gap-3 rounded-md border border-transparent bg-card p-4 shadow-card dark:border-border">
+                <IconTile tint="teal" size="md">
+                  <Share2 className="h-5 w-5" aria-hidden="true" />
+                </IconTile>
+                <div>
+                  <p className="text-stat tabular-nums text-foreground">
+                    {summaryCounts.totalEvents}
+                  </p>
+                  <p className="text-meta text-muted-foreground">Share events logged</p>
+                </div>
               </div>
             </div>
-
-            <div className="flex min-h-[72px] items-center gap-3 rounded-md border border-transparent bg-card p-4 shadow-card dark:border-border">
-              <IconTile tint="teal" size="md">
-                <Share2 className="h-5 w-5" aria-hidden="true" />
-              </IconTile>
-              <div>
-                <p className="text-stat tabular-nums text-foreground">
-                  {summaryCounts.totalEvents}
-                </p>
-                <p className="text-meta text-muted-foreground">Share events logged</p>
-              </div>
-            </div>
-          </div>
+          ) : null}
 
           {/* Dedicated "Pending delivery" lime-active filter chips */}
           <FilterChips

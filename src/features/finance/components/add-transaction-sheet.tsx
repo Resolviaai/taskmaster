@@ -31,7 +31,9 @@ export interface AddTransactionSheetProps {
   userId: string | undefined;
   todayKey: string;
   defaultCurrency: string;
+  organizationName?: string | null;
   accounts: FinancialAccountRow[];
+  onGoToAccounts?: () => void;
 }
 
 export function AddTransactionSheet({
@@ -41,7 +43,9 @@ export function AddTransactionSheet({
   userId,
   todayKey,
   defaultCurrency,
+  organizationName,
   accounts,
+  onGoToAccounts,
 }: AddTransactionSheetProps) {
   const toast = useToast();
   const recordMutation = useRecordTransaction(organizationId, userId);
@@ -346,9 +350,25 @@ export function AddTransactionSheet({
               ))}
             </select>
             {activeAccounts.length === 0 ? (
-              <p className="mt-1 text-[12px] text-pill-warn-text">
-                No active financial accounts yet. Add one in the Accounts tab to auto-track cash balance.
-              </p>
+              <div className="mt-2 flex flex-col gap-2 rounded-sm bg-amber-100/80 p-2.5 text-[12px] text-foreground dark:bg-amber-600/15">
+                <p className="text-pill-warn-text">
+                  No active financial accounts yet. Add one in the Accounts tab to auto-track cash
+                  balance.
+                </p>
+                {onGoToAccounts ? (
+                  <div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={onGoToAccounts}
+                      className="min-h-[44px]"
+                    >
+                      Go to Accounts
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
             ) : null}
           </div>
 
@@ -399,8 +419,9 @@ export function AddTransactionSheet({
 
         {paymentType === 'transfer' ? (
           <p className="rounded-sm bg-secondary px-3.5 py-2.5 text-[12px] text-muted-foreground">
-            Transfers represent internal movement between Resolvia accounts. They render without a
-            +/− sign and are excluded from monthly income and expense totals.
+            Transfers represent internal movement between {organizationName?.trim() || 'workspace'}{' '}
+            accounts. They render without a +/− sign and are excluded from monthly income and
+            expense totals.
           </p>
         ) : null}
 

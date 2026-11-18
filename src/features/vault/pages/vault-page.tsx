@@ -197,7 +197,7 @@ export function VaultPage() {
           }}
         />
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {visibleItems.map((item) => {
             const masked = requiresExplicitReveal(item.sensitivity);
             const expired = isVaultItemExpired(item.expires_at);

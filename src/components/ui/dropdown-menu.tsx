@@ -33,13 +33,17 @@ export function DropdownMenu({ children }: { children: React.ReactNode }) {
     () => ({ open, setOpen, triggerRef }),
     [open],
   );
-  return <DropdownMenuContext.Provider value={value}>{children}</DropdownMenuContext.Provider>;
+  return (
+    <DropdownMenuContext.Provider value={value}>
+      <div className="relative inline-flex">{children}</div>
+    </DropdownMenuContext.Provider>
+  );
 }
 
 export interface DropdownMenuTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {}
 
 export const DropdownMenuTrigger = React.forwardRef<HTMLButtonElement, DropdownMenuTriggerProps>(
-  function DropdownMenuTrigger({ className, onClick, ...props }, ref) {
+  function DropdownMenuTrigger({ className, onClick, onKeyDown, ...props }, ref) {
     const { open, setOpen, triggerRef } = useDropdownMenu();
     return (
       <button
@@ -55,6 +59,14 @@ export const DropdownMenuTrigger = React.forwardRef<HTMLButtonElement, DropdownM
         onClick={(event) => {
           onClick?.(event);
           if (!event.defaultPrevented) setOpen(!open);
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.defaultPrevented) return;
+          if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+            event.preventDefault();
+            setOpen(true);
+          }
         }}
         className={cn(
           'rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
@@ -76,56 +88,99 @@ export function DropdownMenuContent({
   ...props
 }: DropdownMenuContentProps) {
   const { open, setOpen, triggerRef } = useDropdownMenu();
-  const rootRef = React.useRef<HTMLDivElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (!open) return;
-    panelRef.current?.focus();
+
+    const getEnabledItems = (): HTMLElement[] => {
+      const panel = panelRef.current;
+      if (!panel) return [];
+      return Array.from(
+        panel.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'),
+      );
+    };
+
+    const initialItems = getEnabledItems();
+    if (initialItems.length > 0) {
+      initialItems[0]!.focus();
+    } else {
+      panelRef.current?.focus();
+    }
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         event.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
         return;
       }
       if (event.key === 'Tab') {
-        // Unmount first so focus lands outside the (soon removed) panel.
         setOpen(false);
+        return;
+      }
+      if (
+        event.key === 'ArrowDown' ||
+        event.key === 'ArrowUp' ||
+        event.key === 'Home' ||
+        event.key === 'End'
+      ) {
+        const items = getEnabledItems();
+        if (items.length === 0) return;
+        event.preventDefault();
+        const activeIdx = items.indexOf(document.activeElement as HTMLElement);
+        if (event.key === 'Home') {
+          items[0]!.focus();
+        } else if (event.key === 'End') {
+          items[items.length - 1]!.focus();
+        } else if (event.key === 'ArrowDown') {
+          const nextIdx = activeIdx === -1 ? 0 : (activeIdx + 1) % items.length;
+          items[nextIdx]!.focus();
+        } else {
+          const prevIdx =
+            activeIdx === -1 ? items.length - 1 : (activeIdx - 1 + items.length) % items.length;
+          items[prevIdx]!.focus();
+        }
       }
     };
     const onPointerDown = (event: PointerEvent): void => {
       if (!(event.target instanceof Node)) return;
-      if (rootRef.current?.contains(event.target)) return;
+      if (panelRef.current?.contains(event.target)) return;
+      if (triggerRef.current?.contains(event.target)) return;
+      setOpen(false);
+    };
+    const onFocusIn = (event: FocusEvent): void => {
+      if (!(event.target instanceof Node)) return;
+      if (panelRef.current?.contains(event.target)) return;
       if (triggerRef.current?.contains(event.target)) return;
       setOpen(false);
     };
 
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown, true);
     document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('focusin', onFocusIn);
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown, true);
       document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('focusin', onFocusIn);
     };
   }, [open, setOpen, triggerRef]);
 
   if (!open) return null;
 
   return (
-    <div ref={rootRef} className="relative">
-      <div
-        ref={panelRef}
-        role="menu"
-        tabIndex={-1}
-        className={cn(
-          'absolute top-full z-50 mt-2 min-w-[232px] rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-float outline-none animate-in fade-in-0 zoom-in-95 duration-150 ease-brand motion-reduce:animate-none',
-          align === 'end' ? 'right-0' : 'left-0',
-          className,
-        )}
-        {...props}
-      />
-    </div>
+    <div
+      ref={panelRef}
+      role="menu"
+      tabIndex={-1}
+      className={cn(
+        'absolute top-full z-50 mt-2 min-w-[232px] rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-float outline-none animate-in fade-in-0 zoom-in-95 duration-150 ease-brand motion-reduce:animate-none',
+        align === 'end' ? 'right-0' : 'left-0',
+        className,
+      )}
+      {...props}
+    />
   );
 }
 

@@ -116,7 +116,7 @@ export function ConvertToTaskSheet({
     <ModalSheet
       open={open}
       onClose={onClose}
-      title="Convert to Task"
+      title="Convert to task"
       description="Creates a tracked task with AI priority scoring and marks this inbox item completed."
       size="lg"
       footer={
@@ -130,7 +130,7 @@ export function ConvertToTaskSheet({
             variant="primary"
             disabled={isSubmitting || !title.trim()}
           >
-            {isSubmitting ? 'Converting…' : 'Create Task'}
+            {isSubmitting ? 'Converting…' : 'Create task'}
           </Button>
         </div>
       }
@@ -200,7 +200,7 @@ export function ConvertToTaskSheet({
               <button
                 type="button"
                 onClick={() => setDueLocal(buildPresetDatetime(0, 18, 0))}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-secondary px-3 text-[12px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-secondary px-3.5 text-[12px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                 Today 6 PM
@@ -208,7 +208,7 @@ export function ConvertToTaskSheet({
               <button
                 type="button"
                 onClick={() => setDueLocal(buildPresetDatetime(1, 11, 0))}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-secondary px-3 text-[12px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-secondary px-3.5 text-[12px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                 Tomorrow 11 AM

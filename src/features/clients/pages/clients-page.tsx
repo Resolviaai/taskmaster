@@ -11,6 +11,7 @@ import {
   useToast,
   type FilterChipOption,
 } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/hooks/use-session';
 import { normalizeSupabaseError } from '@/lib/api';
@@ -91,7 +92,6 @@ export function ClientsPage() {
   const orgId = organization?.id;
   const userId = user?.id;
 
-  const searchInputRef = React.useRef<HTMLInputElement>(null);
   const [searchText, setSearchText] = React.useState('');
   const [debouncedQuery, setDebouncedQuery] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<ClientFilterValue>('all');
@@ -210,52 +210,33 @@ export function ClientsPage() {
     }
   };
 
-  const focusSearch = () => {
-    searchInputRef.current?.focus();
-    searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  };
-
   const clearFilters = () => {
     setStatusFilter('all');
     setSearchText('');
     setDebouncedQuery('');
   };
 
-  const headerIconBtn =
-    'inline-flex h-11 w-11 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-all duration-150 ease-brand hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:border dark:border-border';
-
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Screen 3 Header: Title + subtitle left, circular Search & + buttons right */}
+      {/* Screen 3 Header: Title + subtitle left, primary CTA right */}
       <PageHeader
         title="Clients"
         subtitle="Manage clients, projects, and communication."
         actions={
-          <>
-            <button
-              type="button"
-              onClick={focusSearch}
-              aria-label="Search clients"
-              className={headerIconBtn}
-            >
-              <Search className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setAddModalOpen(true)}
-              aria-label="Add client"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-card transition-all duration-150 ease-brand hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto sm:gap-1.5 sm:px-4"
-            >
-              <Plus className="h-5 w-5" aria-hidden="true" />
-              <span className="hidden text-[14px] font-semibold sm:inline">Add client</span>
-            </button>
-          </>
+          <Button
+            variant="primary"
+            onClick={() => setAddModalOpen(true)}
+            aria-label="Add client"
+            className="h-11 w-11 p-0 sm:w-auto sm:px-4"
+          >
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            <span className="hidden text-[14px] font-semibold sm:inline">Add client</span>
+          </Button>
         }
       />
 
       {/* Debounced SearchInput */}
       <SearchInput
-        ref={searchInputRef}
         value={searchText}
         onChange={setSearchText}
         onDebouncedChange={setDebouncedQuery}

@@ -1,5 +1,11 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import {
+  hasOpenOverlay,
+  isTopOverlay,
+  registerOverlay,
+  unregisterOverlay,
+} from '@/components/common/overlay-stack';
 import { cn } from '@/lib/utils';
 
 /**
@@ -35,6 +41,7 @@ export function BottomSheet({
   className,
 }: BottomSheetProps) {
   const panelRef = React.useRef<HTMLDivElement>(null);
+  const overlayId = React.useId();
 
   // Keep the latest close callback without re-running the mount effect.
   const onCloseRef = React.useRef(onClose);
@@ -47,12 +54,18 @@ export function BottomSheet({
 
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
+    const previousOverflow =
+      document.body.style.overflow === 'hidden' ? '' : document.body.style.overflow;
+    registerOverlay(overlayId);
     document.body.style.overflow = 'hidden';
-    panelRef.current?.focus();
+    if (!panelRef.current?.contains(document.activeElement)) {
+      panelRef.current?.focus();
+    }
 
     const onKeyDown = (event: KeyboardEvent): void => {
+      if (!isTopOverlay(overlayId)) return;
       if (event.key === 'Escape') {
+        event.preventDefault();
         event.stopPropagation();
         onCloseRef.current();
         return;
@@ -80,10 +93,15 @@ export function BottomSheet({
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
-      previouslyFocused?.focus();
+      unregisterOverlay(overlayId);
+      if (!hasOpenOverlay()) {
+        document.body.style.overflow = previousOverflow;
+      }
+      if (previouslyFocused?.isConnected) {
+        previouslyFocused.focus();
+      }
     };
-  }, [open]);
+  }, [open, overlayId]);
 
   if (!open) return null;
 
@@ -107,7 +125,14 @@ export function BottomSheet({
         )}
       >
         <div aria-hidden="true" className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-border" />
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+        <div
+          className={cn(
+            'min-h-0 flex-1 overflow-y-auto p-4',
+            footer === undefined && 'pb-[calc(1rem+env(safe-area-inset-bottom))]',
+          )}
+        >
+          {children}
+        </div>
         {footer !== undefined && (
           <div className="shrink-0 border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             {footer}

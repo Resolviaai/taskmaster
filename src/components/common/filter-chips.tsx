@@ -45,7 +45,7 @@ export function FilterChips<T extends string = string>({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        'flex items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        'flex items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:overflow-x-visible md:pb-0',
         className,
       )}
     >

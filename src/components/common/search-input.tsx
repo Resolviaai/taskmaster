@@ -30,6 +30,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       className,
       containerClassName,
       onKeyDown,
+      'aria-label': ariaLabel,
       ...props
     },
     ref,
@@ -68,8 +69,9 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
+          aria-label={ariaLabel ?? placeholder ?? 'Search'}
           className={cn(
-            'h-11 w-full rounded-full border border-input bg-card pl-10 pr-11 text-body text-foreground placeholder:text-faint shadow-card transition-colors duration-150',
+            'h-11 w-full rounded-full border border-input bg-card pl-10 pr-11 text-[16px] font-medium leading-[22px] text-foreground placeholder:text-faint shadow-card transition-colors duration-150 md:text-body',
             'focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring',
             'disabled:cursor-not-allowed disabled:bg-secondary disabled:text-disabled',
             '[&::-webkit-search-cancel-button]:hidden',

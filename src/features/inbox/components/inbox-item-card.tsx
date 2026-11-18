@@ -147,10 +147,10 @@ export function InboxItemCard({
             <Link
               key={conv.id}
               to={`/tasks?task=${conv.task_id}`}
-              className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 font-semibold text-green-800 shadow-card transition-colors hover:bg-green-100 dark:text-green-300 dark:hover:bg-secondary"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-card px-3.5 font-semibold text-green-800 shadow-card transition-colors hover:bg-green-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-300 dark:hover:bg-secondary"
             >
               <ListTodo className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>View Task</span>
+              <span>View task</span>
               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
             </Link>
           ))}
@@ -158,10 +158,10 @@ export function InboxItemCard({
             <Link
               key={conv.id}
               to="/resources"
-              className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 font-semibold text-green-800 shadow-card transition-colors hover:bg-green-100 dark:text-green-300 dark:hover:bg-secondary"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-card px-3.5 font-semibold text-green-800 shadow-card transition-colors hover:bg-green-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-300 dark:hover:bg-secondary"
             >
               <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>View in Resources</span>
+              <span>View in resources</span>
               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
             </Link>
           ))}
@@ -180,7 +180,7 @@ export function InboxItemCard({
             onClick={() => onConvertToTask(entry)}
           >
             <ListTodo className="h-4 w-4" aria-hidden="true" />
-            <span>Convert to Task</span>
+            <span>Convert to task</span>
           </Button>
           <Button
             variant="secondary"
@@ -190,7 +190,7 @@ export function InboxItemCard({
             onClick={() => onConvertToResource(entry)}
           >
             <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
-            <span>Save Resource</span>
+            <span>Save resource</span>
           </Button>
         </div>
 

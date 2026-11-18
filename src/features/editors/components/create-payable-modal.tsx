@@ -19,6 +19,7 @@ export interface CreatePayableModalProps {
   preselectedEditorId?: string;
   editors: EnrichedEditor[];
   projects: EditorProjectOption[];
+  onAddEditor?: () => void;
 }
 
 export function CreatePayableModal({
@@ -29,6 +30,7 @@ export function CreatePayableModal({
   preselectedEditorId,
   editors,
   projects,
+  onAddEditor,
 }: CreatePayableModalProps) {
   const toast = useToast();
   const createMut = useCreateEditorPayable(organizationId);
@@ -110,8 +112,19 @@ export function CreatePayableModal({
         ) : null}
 
         {editors.length === 0 ? (
-          <div className="rounded-sm bg-amber-100/80 p-3 text-meta text-foreground dark:bg-amber-600/15">
-            Add an editor to the roster first before logging a payable.
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-amber-100/80 p-3 text-meta text-foreground dark:bg-amber-600/15">
+            <span>Add an editor to the roster first before logging a payable.</span>
+            {onAddEditor ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onAddEditor}
+                className="min-h-[44px] shrink-0"
+              >
+                Add editor
+              </Button>
+            ) : null}
           </div>
         ) : null}
 

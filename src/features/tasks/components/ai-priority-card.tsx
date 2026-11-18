@@ -361,7 +361,7 @@ export function AiPriorityCard({
       {overrides.length > 0 ? (
         <div className="space-y-1.5 border-t border-border pt-3">
           <p className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+            <AlertTriangle className="h-3.5 w-3.5 text-pill-warn-text" aria-hidden="true" />
             <span>Override history ({overrides.length})</span>
           </p>
           <ul className="space-y-1.5">
@@ -379,7 +379,7 @@ export function AiPriorityCard({
                       (AI {entry.aiPriorityLevel} · {entry.aiPriorityScore})
                     </span>
                   </span>
-                  <span className="text-[11px] text-faint">
+                  <span className="text-[12px] text-faint">
                     {formatRelativeTimestamp(entry.createdAt, boundaries.timeZone)}
                   </span>
                 </div>
@@ -392,7 +392,7 @@ export function AiPriorityCard({
         </div>
       ) : null}
 
-      <p className="flex items-center gap-1.5 text-[11px] text-faint">
+      <p className="flex items-center gap-1.5 text-[12px] text-faint">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>AI recommends; founders decide. AI never auto-completes or reassigns tasks.</span>
       </p>

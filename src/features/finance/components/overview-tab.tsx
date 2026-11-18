@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowDown,
   ArrowDownLeft,
   ArrowLeftRight,
+  ArrowUp,
   ArrowUpDown,
   ArrowUpRight,
   ChevronRight,
@@ -92,54 +94,123 @@ export interface OverviewTabProps {
 
 type SortField = 'payment_date' | 'amount' | 'payment_type' | 'status';
 
+function formatFullCurrencyTitle(amount: string, currency: string): string {
+  const num = Number.parseFloat(amount);
+  if (!Number.isFinite(num)) return amount;
+  const locale = currency === 'INR' ? 'en-IN' : 'en-US';
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 2,
+    }).format(num);
+  } catch {
+    return `${currency} ${amount}`;
+  }
+}
+
+function ResponsiveMoney({
+  amount,
+  currency,
+  sign = 'none',
+  compact = false,
+  compactOnMobile = false,
+}: {
+  amount: string;
+  currency: string;
+  sign?: 'auto' | 'positive' | 'negative' | 'none';
+  compact?: boolean;
+  compactOnMobile?: boolean;
+}) {
+  const fullTitle = formatFullCurrencyTitle(amount, currency);
+  if (compactOnMobile && !compact) {
+    return (
+      <>
+        <Money
+          amount={amount}
+          currency={currency}
+          format="compact"
+          sign={sign}
+          title={fullTitle}
+          className="block min-w-0 truncate sm:hidden"
+        />
+        <Money
+          amount={amount}
+          currency={currency}
+          format="full"
+          sign={sign}
+          title={fullTitle}
+          className="hidden min-w-0 truncate sm:block"
+        />
+      </>
+    );
+  }
+  return (
+    <Money
+      amount={amount}
+      currency={currency}
+      format={compact ? 'compact' : 'full'}
+      sign={sign}
+      title={fullTitle}
+      className="block min-w-0 truncate"
+    />
+  );
+}
+
 function CurrencyStack({
   totals,
   fallbackAmount,
   fallbackCurrency,
   sign = 'none',
   compact = false,
+  compactOnMobile = false,
 }: {
   totals: CurrencyTotal[];
   fallbackAmount: string;
   fallbackCurrency: string;
   sign?: 'auto' | 'positive' | 'negative' | 'none';
   compact?: boolean;
+  compactOnMobile?: boolean;
 }) {
   if (totals.length === 0) {
     return (
-      <Money
+      <ResponsiveMoney
         amount={fallbackAmount}
         currency={fallbackCurrency}
-        format={compact ? 'compact' : 'full'}
         sign={sign}
+        compact={compact}
+        compactOnMobile={compactOnMobile}
       />
     );
   }
   if (totals.length === 1) {
     return (
-      <Money
+      <ResponsiveMoney
         amount={totals[0]!.amount}
         currency={totals[0]!.currency}
-        format={compact ? 'compact' : 'full'}
         sign={sign}
+        compact={compact}
+        compactOnMobile={compactOnMobile}
       />
     );
   }
   return (
-    <div className="flex flex-col gap-0.5">
-      <Money
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <ResponsiveMoney
         amount={totals[0]!.amount}
         currency={totals[0]!.currency}
-        format={compact ? 'compact' : 'full'}
         sign={sign}
+        compact={compact}
+        compactOnMobile={compactOnMobile}
       />
       <div className="flex flex-wrap gap-1.5 text-[12px] font-semibold text-muted-foreground tabular-nums">
         {totals.slice(1).map((item) => (
-          <Money
+          <ResponsiveMoney
             key={item.currency}
             amount={item.amount}
             currency={item.currency}
-            format={compact ? 'compact' : 'full'}
+            compact={compact}
+            compactOnMobile={compactOnMobile}
             sign="none"
           />
         ))}
@@ -231,11 +302,31 @@ export function OverviewTab({
     }
   };
 
+  const renderSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="h-3.5 w-3.5 text-faint" aria-hidden="true" />;
+    }
+    return sortAsc ? (
+      <ArrowUp className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
+    ) : (
+      <ArrowDown className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
+    );
+  };
+
+  const getAriaSort = (field: SortField): 'ascending' | 'descending' | 'none' => {
+    if (sortField !== field) return 'none';
+    return sortAsc ? 'ascending' : 'descending';
+  };
+
   return (
     <div className="space-y-5">
-      {/* Top Row: Hero + Side Summary (Desktop 2-col, Mobile stacked) */}
+      {/*
+        Responsive hierarchy:
+        - Mobile (< lg): IncomeHero (order-1) → 2×2 Stat Tiles (order-2) → Money goal & Editor payables (order-3) [Reference Screen 4]
+        - Desktop (>= lg): IncomeHero (col-span-8, order-1) + Right rail Goal/Payables (col-span-4, order-2) → 4-across Stat Tiles (col-span-12, order-3)
+      */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+        <div className="order-1 lg:col-span-8">
           {overviewLoading ? (
             <div
               role="status"
@@ -265,9 +356,109 @@ export function OverviewTab({
           )}
         </div>
 
-        {/* Right rail on desktop: Money Goal + Editor Payables */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
-          {/* Money Goal Card */}
+        {/* 2×2 Stat Tiles on mobile (order-2 right under Hero), 4-across on desktop (order-3 full row) */}
+        <div className="order-2 lg:order-3 lg:col-span-12">
+          {overviewLoading ? (
+            <StatGridSkeleton count={4} />
+          ) : overviewError || !overview ? null : (
+            <section
+              aria-label="Key financial metrics"
+              className="grid grid-cols-2 gap-3 md:grid-cols-4"
+            >
+              {/* 1. Expenses (paid) */}
+              <Card className="flex min-w-0 items-start gap-2.5 p-3.5 sm:gap-3 sm:p-4">
+                <IconTile tint="red" size="sm" className="mt-0.5">
+                  <TrendingDown className="h-4 w-4" aria-hidden="true" />
+                </IconTile>
+                <div className="min-w-0 flex-1">
+                  <div className="min-w-0 text-stat text-foreground">
+                    <CurrencyStack
+                      totals={overview.expensesByCurrency}
+                      fallbackAmount={overview.totalExpensesPaid}
+                      fallbackCurrency={overview.defaultCurrency}
+                      compactOnMobile
+                    />
+                  </div>
+                  <p className="mt-0.5 text-[12px] font-medium text-muted-foreground">
+                    Expenses (paid)
+                  </p>
+                </div>
+              </Card>
+
+              {/* 2. Profit (received − paid) */}
+              <Card className="flex min-w-0 items-start gap-2.5 p-3.5 sm:gap-3 sm:p-4">
+                <IconTile tint="green" size="sm" className="mt-0.5">
+                  <TrendingUp className="h-4 w-4" aria-hidden="true" />
+                </IconTile>
+                <div className="min-w-0 flex-1">
+                  <div className="min-w-0 text-stat text-foreground">
+                    <ResponsiveMoney
+                      amount={overview.profit}
+                      currency={overview.defaultCurrency}
+                      compactOnMobile
+                      sign={
+                        compareDecimalStrings(overview.profit, '0') < 0
+                          ? 'negative'
+                          : compareDecimalStrings(overview.profit, '0') > 0
+                            ? 'positive'
+                            : 'none'
+                      }
+                    />
+                  </div>
+                  <p className="mt-0.5 text-[12px] font-medium text-muted-foreground">
+                    Profit (received − paid)
+                  </p>
+                </div>
+              </Card>
+
+              {/* 3. Cash balance (as of today) */}
+              <Card className="flex min-w-0 items-start gap-2.5 p-3.5 sm:gap-3 sm:p-4">
+                <IconTile tint="teal" size="sm" className="mt-0.5">
+                  <Landmark className="h-4 w-4" aria-hidden="true" />
+                </IconTile>
+                <div className="min-w-0 flex-1">
+                  <div className="min-w-0 text-stat text-foreground">
+                    <CurrencyStack
+                      totals={overview.cashBalanceByCurrency}
+                      fallbackAmount={overview.totalCashBalance}
+                      fallbackCurrency={overview.defaultCurrency}
+                      compactOnMobile
+                    />
+                  </div>
+                  <p className="mt-0.5 text-[12px] font-medium text-muted-foreground">
+                    Cash balance (as of today)
+                  </p>
+                </div>
+              </Card>
+
+              {/* 4. Receivables (open invoices) */}
+              <Card className="flex min-w-0 items-start gap-2.5 p-3.5 sm:gap-3 sm:p-4">
+                <IconTile tint="amber" size="sm" className="mt-0.5">
+                  <Clock className="h-4 w-4" aria-hidden="true" />
+                </IconTile>
+                <div className="min-w-0 flex-1">
+                  <div className="min-w-0 text-stat text-foreground">
+                    <CurrencyStack
+                      totals={overview.receivablesByCurrency}
+                      fallbackAmount={overview.outstandingReceivables}
+                      fallbackCurrency={
+                        overview.receivablesByCurrency[0]?.currency ?? overview.defaultCurrency
+                      }
+                      compactOnMobile
+                    />
+                  </div>
+                  <p className="mt-0.5 text-[12px] font-medium text-muted-foreground">
+                    Receivables (open invoices)
+                  </p>
+                </div>
+              </Card>
+            </section>
+          )}
+        </div>
+
+        {/* Money goal + Editor payables: order-3 on mobile (under Stat Tiles), order-2 right rail on desktop */}
+        <div className="order-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:order-2 lg:col-span-4 lg:grid-cols-1">
+          {/* Money goal Card */}
           {goalLoading ? (
             <Card className="space-y-3">
               <Skeleton className="h-4 w-28" />
@@ -279,10 +470,10 @@ export function OverviewTab({
           ) : (
             <Card className="flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] font-bold text-foreground">Money Goal</h2>
+                <h2 className="text-[15px] font-bold text-foreground">Money goal</h2>
                 <Link
                   to="/money-goals"
-                  className="inline-flex min-h-[44px] items-center gap-0.5 text-caption text-green-700 hover:underline dark:text-green-300"
+                  className="inline-flex min-h-[44px] items-center gap-0.5 rounded-xs text-caption text-green-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-300"
                 >
                   <span>Goals</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -308,7 +499,7 @@ export function OverviewTab({
                           </span>
                         ) : null}
                       </p>
-                      <span className="shrink-0 text-caption font-semibold text-green-600 tabular-nums dark:text-green-300">
+                      <span className="shrink-0 text-caption font-semibold text-green-700 tabular-nums dark:text-green-300">
                         {Math.round(goal.progress_percent)}%
                       </span>
                     </div>
@@ -329,7 +520,7 @@ export function OverviewTab({
                   <p className="text-meta text-muted-foreground">No active money goal set.</p>
                   <Link
                     to="/money-goals"
-                    className="text-caption text-green-700 hover:underline dark:text-green-300"
+                    className="inline-flex min-h-[44px] items-center rounded-xs px-1 text-caption text-green-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-300"
                   >
                     Create goal
                   </Link>
@@ -354,7 +545,7 @@ export function OverviewTab({
                 </h2>
                 <Link
                   to="/editors"
-                  className="inline-flex min-h-[44px] items-center gap-0.5 text-caption text-green-700 hover:underline dark:text-green-300"
+                  className="inline-flex min-h-[44px] items-center gap-0.5 rounded-xs text-caption text-green-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-300"
                 >
                   <span>Editors</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -384,103 +575,12 @@ export function OverviewTab({
         </div>
       </div>
 
-      {/* 2×2 Stat Tiles (4-across >= md) — Exact unambiguous labels */}
-      {overviewLoading ? (
-        <StatGridSkeleton count={4} />
-      ) : overviewError || !overview ? null : (
-        <section aria-label="Key financial metrics" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {/* 1. Expenses (paid) */}
-          <Card className="flex items-start gap-3 p-4">
-            <IconTile tint="red" size="sm" className="mt-0.5">
-              <TrendingDown className="h-4 w-4" aria-hidden="true" />
-            </IconTile>
-            <div className="min-w-0 flex-1">
-              <div className="text-stat text-foreground">
-                <CurrencyStack
-                  totals={overview.expensesByCurrency}
-                  fallbackAmount={overview.totalExpensesPaid}
-                  fallbackCurrency={overview.defaultCurrency}
-                />
-              </div>
-              <p className="mt-0.5 text-[12px] font-medium text-muted-foreground">
-                Expenses (paid)
-              </p>
-            </div>
-          </Card>
-
-          {/* 2. Profit (received − paid) */}
-          <Card className="flex items-start gap-3 p-4">
-            <IconTile tint="green" size="sm" className="mt-0.5">
-              <TrendingUp className="h-4 w-4" aria-hidden="true" />
-            </IconTile>
-            <div className="min-w-0 flex-1">
-              <div className="text-stat text-foreground">
-                <Money
-                  amount={overview.profit}
-                  currency={overview.defaultCurrency}
-                  sign={
-                    compareDecimalStrings(overview.profit, '0') < 0
-                      ? 'negative'
-                      : compareDecimalStrings(overview.profit, '0') > 0
-                        ? 'positive'
-                        : 'none'
-                  }
-                />
-              </div>
-              <p className="mt-0.5 text-[12px] font-medium text-muted-foreground">
-                Profit (received − paid)
-              </p>
-            </div>
-          </Card>
-
-          {/* 3. Cash balance (as of today) */}
-          <Card className="flex items-start gap-3 p-4">
-            <IconTile tint="teal" size="sm" className="mt-0.5">
-              <Landmark className="h-4 w-4" aria-hidden="true" />
-            </IconTile>
-            <div className="min-w-0 flex-1">
-              <div className="text-stat text-foreground">
-                <CurrencyStack
-                  totals={overview.cashBalanceByCurrency}
-                  fallbackAmount={overview.totalCashBalance}
-                  fallbackCurrency={overview.defaultCurrency}
-                />
-              </div>
-              <p className="mt-0.5 text-[12px] font-medium text-muted-foreground">
-                Cash balance (as of today)
-              </p>
-            </div>
-          </Card>
-
-          {/* 4. Receivables (open invoices) */}
-          <Card className="flex items-start gap-3 p-4">
-            <IconTile tint="amber" size="sm" className="mt-0.5">
-              <Clock className="h-4 w-4" aria-hidden="true" />
-            </IconTile>
-            <div className="min-w-0 flex-1">
-              <div className="text-stat text-foreground">
-                <CurrencyStack
-                  totals={overview.receivablesByCurrency}
-                  fallbackAmount={overview.outstandingReceivables}
-                  fallbackCurrency={
-                    overview.receivablesByCurrency[0]?.currency ?? overview.defaultCurrency
-                  }
-                />
-              </div>
-              <p className="mt-0.5 text-[12px] font-medium text-muted-foreground">
-                Receivables (open invoices)
-              </p>
-            </div>
-          </Card>
-        </section>
-      )}
-
-      {/* Recent Transactions / Ledger */}
+      {/* Recent transactions / Ledger */}
       <section aria-label="Transactions ledger" className="space-y-3.5">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="text-h2 text-foreground">
-              Recent Transactions{' '}
+              Recent transactions{' '}
               {payments ? (
                 <span className="font-medium text-faint tabular-nums">({payments.length})</span>
               ) : null}
@@ -603,7 +703,7 @@ export function OverviewTab({
                           srContext={`${title}, ${formatFinanceDateLabel(row.payment_date, todayKey)}`}
                         />
                         {row.account_id && accountNameMap.get(row.account_id) ? (
-                          <p className="mt-0.5 text-[11px] text-faint">
+                          <p className="mt-0.5 text-[12px] text-faint">
                             {accountNameMap.get(row.account_id)}
                           </p>
                         ) : null}
@@ -620,46 +720,46 @@ export function OverviewTab({
                 <table className="w-full border-collapse text-left">
                   <thead>
                     <tr className="border-b border-border bg-secondary/40 text-[12px] font-semibold text-muted-foreground">
-                      <th className="px-4 py-3">
+                      <th aria-sort={getAriaSort('payment_date')} className="px-4 py-1.5">
                         <button
                           type="button"
                           onClick={() => toggleSort('payment_date')}
-                          className="inline-flex items-center gap-1 hover:text-foreground"
+                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span>Date</span>
-                          <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          {renderSortIcon('payment_date')}
                         </button>
                       </th>
-                      <th className="px-4 py-3">
+                      <th aria-sort={getAriaSort('payment_type')} className="px-4 py-1.5">
                         <button
                           type="button"
                           onClick={() => toggleSort('payment_type')}
-                          className="inline-flex items-center gap-1 hover:text-foreground"
+                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span>Type</span>
-                          <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          {renderSortIcon('payment_type')}
                         </button>
                       </th>
                       <th className="px-4 py-3">Description</th>
-                      <th className="px-4 py-3">
+                      <th aria-sort={getAriaSort('status')} className="px-4 py-1.5">
                         <button
                           type="button"
                           onClick={() => toggleSort('status')}
-                          className="inline-flex items-center gap-1 hover:text-foreground"
+                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span>Status</span>
-                          <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          {renderSortIcon('status')}
                         </button>
                       </th>
-                      <th className="px-4 py-3">Method & Account</th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="px-4 py-3">Method &amp; Account</th>
+                      <th aria-sort={getAriaSort('amount')} className="px-4 py-1.5 text-right">
                         <button
                           type="button"
                           onClick={() => toggleSort('amount')}
-                          className="ml-auto inline-flex items-center gap-1 hover:text-foreground"
+                          className="ml-auto inline-flex min-h-[44px] items-center gap-1 rounded-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span>Amount</span>
-                          <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          {renderSortIcon('amount')}
                         </button>
                       </th>
                     </tr>
@@ -684,7 +784,7 @@ export function OverviewTab({
                               onSelectPayment(row);
                             }
                           }}
-                          className="cursor-pointer transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/70 focus-visible:outline-none"
+                          className="cursor-pointer transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                         >
                           <td className="whitespace-nowrap px-4 py-3.5 text-meta text-muted-foreground tabular-nums">
                             {formatFullDate(row.payment_date)}

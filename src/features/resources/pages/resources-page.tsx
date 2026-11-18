@@ -83,7 +83,6 @@ export function ResourcesPage() {
   const orgId = organization?.id;
   const userId = user?.id;
 
-  const searchInputRef = React.useRef<HTMLInputElement>(null);
   const [searchText, setSearchText] = React.useState('');
   const [debouncedQuery, setDebouncedQuery] = React.useState('');
   const [scopeTab, setScopeTab] = React.useState<ResourceScopeTab>('all');
@@ -297,11 +296,6 @@ export function ResourcesPage() {
     setDebouncedQuery('');
   };
 
-  const focusSearch = () => {
-    searchInputRef.current?.focus();
-    searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  };
-
   const headerIconBtn =
     'inline-flex h-11 w-11 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-all duration-150 ease-brand hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:border dark:border-border';
 
@@ -313,14 +307,6 @@ export function ResourcesPage() {
         subtitle="Shared library of references, templates, tools, and research."
         actions={
           <>
-            <button
-              type="button"
-              onClick={focusSearch}
-              aria-label="Search resources"
-              className={headerIconBtn}
-            >
-              <Search className="h-5 w-5" aria-hidden="true" />
-            </button>
             <button
               type="button"
               onClick={() => setTaxonomyModalOpen(true)}
@@ -346,7 +332,6 @@ export function ResourcesPage() {
       {/* Search + Collection & Type filters */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_200px_170px]">
         <SearchInput
-          ref={searchInputRef}
           value={searchText}
           onChange={setSearchText}
           onDebouncedChange={setDebouncedQuery}

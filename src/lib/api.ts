@@ -158,7 +158,10 @@ export function normalizeSupabaseError(err: unknown): AppError {
     pgCode === '42883' || // undefined_function
     pgCode === 'PGRST202' || // function not found in schema cache
     pgCode === 'PGRST204' || // column not found in schema cache
-    pgCode === 'PGRST205' // table not found in schema cache
+    pgCode === 'PGRST205' || // table not found in schema cache
+    rawMsg.includes('schema cache') ||
+    rawMsg.includes('could not find the function') ||
+    (rawMsg.includes('could not find the') && rawMsg.includes('column'))
   ) {
     return new AppError({
       code: 'SCHEMA_MISMATCH',

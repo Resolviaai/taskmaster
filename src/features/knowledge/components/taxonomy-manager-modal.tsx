@@ -20,6 +20,7 @@ export interface TaxonomyManagerModalProps {
   open: boolean;
   onClose: () => void;
   organizationId: string;
+  organizationName?: string;
   categories: readonly KnowledgeCategoryRow[];
   tags: readonly KnowledgeTagRow[];
 }
@@ -28,6 +29,7 @@ export function TaxonomyManagerModal({
   open,
   onClose,
   organizationId,
+  organizationName,
   categories,
   tags,
 }: TaxonomyManagerModalProps) {
@@ -79,8 +81,8 @@ export function TaxonomyManagerModal({
       <ModalSheet
         open={open}
         onClose={onClose}
-        title="Categories & Tags"
-        description="Organize Resolvia SOPs and internal guides cleanly."
+        title="Categories & tags"
+        description={`Organize ${organizationName ?? 'workspace'} SOPs and internal guides cleanly.`}
         size="lg"
         footer={
           <div className="flex justify-end">

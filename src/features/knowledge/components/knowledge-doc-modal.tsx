@@ -256,7 +256,7 @@ export function KnowledgeDocModal({
                 aria-pressed={editorMode === 'write'}
                 onClick={() => setEditorMode('write')}
                 className={cn(
-                  'inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-caption font-semibold transition-colors',
+                  'inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   editorMode === 'write'
                     ? 'bg-card text-foreground shadow-card'
                     : 'text-muted-foreground hover:text-foreground',
@@ -270,7 +270,7 @@ export function KnowledgeDocModal({
                 aria-pressed={editorMode === 'preview'}
                 onClick={() => setEditorMode('preview')}
                 className={cn(
-                  'inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-caption font-semibold transition-colors',
+                  'inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   editorMode === 'preview'
                     ? 'bg-card text-foreground shadow-card'
                     : 'text-muted-foreground hover:text-foreground',

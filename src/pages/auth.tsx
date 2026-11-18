@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertCircle, Loader2, MailCheck } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Loader2, MailCheck } from 'lucide-react';
 import type { AuthError } from '@supabase/supabase-js';
 
 import { Button } from '@/components/ui/button';
@@ -68,6 +68,7 @@ function describeSignInError(error: AuthError): string {
 
 export function AuthPage() {
   const [mode, setMode] = useState<Mode>('signin');
+  const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
 
@@ -85,6 +86,7 @@ export function AuthPage() {
   function switchMode(next: Mode): void {
     if (next === mode) return;
     setMode(next);
+    setShowPassword(false);
     setAwaitingConfirmation(false);
     setServerError(null);
     form.setValue('mode', next);
@@ -252,17 +254,34 @@ export function AuthPage() {
                     <label htmlFor="auth-password" className="text-[13px] font-semibold">
                       Password
                     </label>
-                    <Input
-                      id="auth-password"
-                      type="password"
-                      autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                      disabled={isSubmitting}
-                      aria-invalid={passwordError !== undefined}
-                      aria-describedby={
-                        passwordError !== undefined ? 'auth-password-error' : undefined
-                      }
-                      {...form.register('password')}
-                    />
+                    <div className="relative">
+                      <Input
+                        id="auth-password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                        disabled={isSubmitting}
+                        aria-invalid={passwordError !== undefined}
+                        aria-describedby={
+                          passwordError !== undefined ? 'auth-password-error' : undefined
+                        }
+                        className="pr-12"
+                        {...form.register('password')}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        disabled={isSubmitting}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
+                        className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
                     {passwordError && (
                       <p id="auth-password-error" className="text-caption text-pill-danger-text">
                         {passwordError}

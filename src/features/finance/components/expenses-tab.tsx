@@ -3,6 +3,7 @@ import { ExternalLink, FileCheck2, Info, Plus, Receipt, Upload } from 'lucide-re
 
 import {
   CardListSkeleton,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   FilterChips,
@@ -84,6 +85,7 @@ export function ExpensesTab({
   const [receiptFile, setReceiptFile] = React.useState<File | null>(null);
   const [formErr, setFormErr] = React.useState<string | null>(null);
   const [openingReceiptId, setOpeningReceiptId] = React.useState<string | null>(null);
+  const [expenseToCancel, setExpenseToCancel] = React.useState<CompanyExpenseRow | null>(null);
 
   const categoryMap = React.useMemo(
     () => new Map(categories.map((c) => [c.id, c.name])),
@@ -177,11 +179,11 @@ export function ExpensesTab({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-h2 text-foreground">
-            Company Expenses{' '}
+            Company expenses{' '}
             {expenses ? <span className="font-medium text-faint">({expenses.length})</span> : null}
           </h2>
           <p className="text-meta text-muted-foreground">
-            Categorized expense log with private receipt storage (`receipts` bucket).
+            Categorized expense log with private receipt storage.
           </p>
         </div>
         <Button onClick={openModal} className="min-h-[44px] shrink-0">
@@ -195,9 +197,8 @@ export function ExpensesTab({
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-green-700 dark:text-green-300" aria-hidden="true" />
         <p>
           The Overview <strong className="font-semibold text-foreground">Expenses (paid)</strong>{' '}
-          tile sums completed ledger rows in <code className="text-[12px]">payment_records</code>{' '}
-          only. Entries here hold categories and receipts (linked via{' '}
-          <code className="text-[12px]">payment_id</code>) and are never double-counted.
+          tile sums completed ledger payments only. Entries here hold categories and receipts
+          (optionally linked to a ledger payment) and are never double-counted.
         </p>
       </div>
 
@@ -269,7 +270,7 @@ export function ExpensesTab({
                         size="sm"
                         disabled={openingReceiptId === exp.id}
                         onClick={() => void handlePreviewReceipt(exp)}
-                        className="min-h-[38px]"
+                        className="min-h-[44px]"
                       >
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{openingReceiptId === exp.id ? 'Opening…' : 'Receipt'}</span>
@@ -282,7 +283,7 @@ export function ExpensesTab({
                         size="sm"
                         disabled={updateStatusMut.isPending}
                         onClick={() => void handleStatusChange(exp.id, 'recorded')}
-                        className="min-h-[38px]"
+                        className="min-h-[44px]"
                       >
                         Mark recorded
                       </Button>
@@ -293,8 +294,8 @@ export function ExpensesTab({
                         variant="ghost"
                         size="sm"
                         disabled={updateStatusMut.isPending}
-                        onClick={() => void handleStatusChange(exp.id, 'cancelled')}
-                        className="min-h-[38px] text-pill-danger-text"
+                        onClick={() => setExpenseToCancel(exp)}
+                        className="min-h-[44px] text-pill-danger-text"
                       >
                         Cancel
                       </Button>
@@ -488,16 +489,19 @@ export function ExpensesTab({
 
           {/* Receipt file upload */}
           <div>
-            <label htmlFor="exp-receipt" className="mb-1.5 block text-[13px] font-semibold">
+            <span className="mb-1.5 block text-[13px] font-semibold">
               Receipt upload (optional · max 10 MB)
-            </label>
+            </span>
             <label
               htmlFor="exp-receipt"
               className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 rounded-sm border border-dashed border-input bg-secondary/50 px-4 py-2.5 text-meta transition-colors hover:bg-secondary"
             >
               <span className="flex min-w-0 items-center gap-2.5">
                 {receiptFile ? (
-                  <FileCheck2 className="h-5 w-5 shrink-0 text-green-600" aria-hidden="true" />
+                  <FileCheck2
+                    className="h-5 w-5 shrink-0 text-green-700 dark:text-green-300"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <Upload className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 )}
@@ -532,6 +536,23 @@ export function ExpensesTab({
           </div>
         </form>
       </ModalSheet>
+
+      <ConfirmDialog
+        open={Boolean(expenseToCancel)}
+        onClose={() => {
+          if (!updateStatusMut.isPending) setExpenseToCancel(null);
+        }}
+        onConfirm={async () => {
+          if (!expenseToCancel) return;
+          await handleStatusChange(expenseToCancel.id, 'cancelled');
+          setExpenseToCancel(null);
+        }}
+        title={expenseToCancel ? `Cancel expense “${expenseToCancel.description}”?` : 'Cancel expense?'}
+        description="This marks the expense as cancelled while keeping it in the audit trail. Cancelled expenses cannot be reopened."
+        confirmLabel="Cancel expense"
+        tone="destructive"
+        isLoading={updateStatusMut.isPending}
+      />
     </div>
   );
 }

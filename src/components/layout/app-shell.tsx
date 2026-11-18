@@ -58,7 +58,7 @@ export function AppShell() {
 
       <div className="flex min-h-dvh flex-col md:pl-[260px]">
         <Topbar onOpenSearch={() => setSearchOpen(true)} />
-        <main className="flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
+        <main className="flex-1 pb-[calc(9.5rem+env(safe-area-inset-bottom))] md:pb-0">
           {isOffline ? (
             <div
               role="status"
@@ -85,7 +85,7 @@ export function AppShell() {
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
       <MobileTabBar />
       <QuickAddFab />
-      <MoreSheet />
+      <MoreSheet onOpenSearch={() => setSearchOpen(true)} />
     </div>
   );
 }

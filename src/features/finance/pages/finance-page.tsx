@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Calendar, ChevronDown, Plus } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 
 import { FilterChips, PageHeader } from '@/components/common';
 import { Button } from '@/components/ui/button';
@@ -35,13 +36,19 @@ import { TransactionDetailSheet } from '../components/transaction-detail-sheet';
 type FinanceTabId = 'overview' | 'accounts' | 'invoices' | 'expenses' | 'founders' | 'journal';
 
 const FINANCE_TABS: readonly { value: FinanceTabId; label: string }[] = [
-  { value: 'overview', label: 'Overview & Ledger' },
+  { value: 'overview', label: 'Overview & ledger' },
   { value: 'accounts', label: 'Accounts' },
   { value: 'invoices', label: 'Invoices' },
   { value: 'expenses', label: 'Expenses' },
   { value: 'founders', label: 'Founders' },
   { value: 'journal', label: 'Journal' },
 ];
+
+const FINANCE_TAB_IDS = new Set<string>(FINANCE_TABS.map((t) => t.value));
+
+function parseFinanceTab(raw: string | null): FinanceTabId {
+  return raw && FINANCE_TAB_IDS.has(raw) ? (raw as FinanceTabId) : 'overview';
+}
 
 /**
  * Finance module (`/finance`) — matches Reference Screen 4 (`reference-four-screens.jpeg`),
@@ -56,6 +63,7 @@ const FINANCE_TABS: readonly { value: FinanceTabId; label: string }[] = [
  */
 export function FinancePage() {
   const { user, organization } = useSession();
+  const [searchParams, setSearchParams] = useSearchParams();
   const orgId = organization?.id;
   const userId = user?.id;
   const timeZone = organization?.timezone ?? 'Asia/Kolkata';
@@ -64,11 +72,51 @@ export function FinancePage() {
   const { todayKey } = useDashboardDay(timeZone);
   const currentMonthKey = todayKey.slice(0, 7);
 
-  const [activeTab, setActiveTab] = React.useState<FinanceTabId>('overview');
+  const urlTab = searchParams.get('tab');
+  const urlPaymentId = searchParams.get('payment');
+
+  const [activeTab, setActiveTab] = React.useState<FinanceTabId>(() => parseFinanceTab(urlTab));
   const [selectedMonthKey, setSelectedMonthKey] = React.useState<string>(currentMonthKey);
   const [monthPickerOpen, setMonthPickerOpen] = React.useState(false);
   const [addTxOpen, setAddTxOpen] = React.useState(false);
   const [selectedPayment, setSelectedPayment] = React.useState<PaymentRecordRow | null>(null);
+
+  React.useEffect(() => {
+    setActiveTab(parseFinanceTab(urlTab));
+  }, [urlTab]);
+
+  const handleTabChange = React.useCallback(
+    (nextTab: FinanceTabId) => {
+      setActiveTab(nextTab);
+      const next = new URLSearchParams(searchParams);
+      if (nextTab === 'overview') {
+        next.delete('tab');
+      } else {
+        next.set('tab', nextTab);
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const handleSelectPayment = React.useCallback(
+    (payment: PaymentRecordRow) => {
+      setSelectedPayment(payment);
+      const next = new URLSearchParams(searchParams);
+      next.set('payment', payment.id);
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const handleClosePayment = React.useCallback(() => {
+    setSelectedPayment(null);
+    if (searchParams.has('payment')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('payment');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   // Per-tab filter states
   const [paymentTypeFilter, setPaymentTypeFilter] = React.useState('all');
@@ -119,6 +167,23 @@ export function FinancePage() {
     { status: 'completed', limit: 100 },
   );
 
+  // Fallback cross-month lookup when deep-linked via /finance?payment=<id>
+  const deepLinkPaymentsQuery = useFinancePayments(
+    urlPaymentId && !selectedPayment ? orgId : undefined,
+    { limit: 100 },
+  );
+
+  React.useEffect(() => {
+    if (!urlPaymentId) return;
+    if (selectedPayment?.id === urlPaymentId) return;
+    const match =
+      paymentsQuery.data?.find((p) => p.id === urlPaymentId) ??
+      deepLinkPaymentsQuery.data?.find((p) => p.id === urlPaymentId);
+    if (match) {
+      setSelectedPayment(match);
+    }
+  }, [urlPaymentId, selectedPayment, paymentsQuery.data, deepLinkPaymentsQuery.data]);
+
   const invoicesQuery = useFinanceInvoices(
     activeTab === 'invoices' ? orgId : undefined,
     invoiceStatusFilter,
@@ -153,7 +218,7 @@ export function FinancePage() {
   );
 
   return (
-    <div className="space-y-5 pb-20 md:pb-8">
+    <div className="space-y-5">
       {/* Header matching Reference Screen 4 */}
       <PageHeader
         title="Finance"
@@ -164,19 +229,11 @@ export function FinancePage() {
               type="button"
               onClick={() => setMonthPickerOpen(true)}
               aria-label={`Select month (${selectedMonth.label})`}
-              className="hidden min-h-[44px] items-center gap-1.5 rounded-full bg-card px-4 text-[13px] font-semibold text-foreground shadow-card transition-all hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-card px-3.5 text-[13px] font-semibold text-foreground shadow-card transition-all hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
             >
+              <Calendar className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span>{selectedMonth.shortLabel}</span>
               <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMonthPickerOpen(true)}
-              aria-label="Open month calendar picker"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-card text-foreground shadow-float transition-all hover:bg-secondary active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Calendar className="h-5 w-5" aria-hidden="true" />
             </button>
 
             <Button
@@ -196,7 +253,7 @@ export function FinancePage() {
         ariaLabel="Finance sections"
         options={FINANCE_TABS}
         value={activeTab}
-        onChange={setActiveTab}
+        onChange={handleTabChange}
         activeTone="lime"
       />
 
@@ -232,7 +289,7 @@ export function FinancePage() {
           onSearchQueryChange={setPaymentSearch}
           onOpenMonthPicker={() => setMonthPickerOpen(true)}
           onOpenAddTransaction={() => setAddTxOpen(true)}
-          onSelectPayment={setSelectedPayment}
+          onSelectPayment={handleSelectPayment}
         />
       ) : null}
 
@@ -314,18 +371,20 @@ export function FinancePage() {
           statusFilter={journalStatusFilter}
           onStatusFilterChange={setJournalStatusFilter}
           accounts={accountsQuery.data ?? []}
+          onGoToAccounts={() => handleTabChange('accounts')}
         />
       ) : null}
 
       {/* Mobile 56px Lime FAB opening AddTransactionSheet */}
-      <button
-        type="button"
+      <Button
+        variant="fab"
+        size="fab"
         onClick={() => setAddTxOpen(true)}
         aria-label="Record transaction"
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-lime-300 text-green-900 shadow-float transition-transform duration-150 ease-brand active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:hidden"
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 md:hidden"
       >
         <Plus className="h-6 w-6" aria-hidden="true" />
-      </button>
+      </Button>
 
       {/* Modals & Sheets */}
       <MonthPickerSheet
@@ -334,6 +393,8 @@ export function FinancePage() {
         selectedMonthKey={selectedMonthKey}
         currentMonthKey={currentMonthKey}
         months={monthOptions}
+        organizationName={organization?.name}
+        timeZone={timeZone}
         onSelect={setSelectedMonthKey}
       />
 
@@ -344,12 +405,17 @@ export function FinancePage() {
         userId={userId}
         todayKey={todayKey}
         defaultCurrency={defaultCurrency}
+        organizationName={organization?.name}
         accounts={accountsQuery.data ?? []}
+        onGoToAccounts={() => {
+          setAddTxOpen(false);
+          handleTabChange('accounts');
+        }}
       />
 
       <TransactionDetailSheet
         payment={selectedPayment}
-        onClose={() => setSelectedPayment(null)}
+        onClose={handleClosePayment}
         organizationId={orgId}
         userId={userId}
         timeZone={timeZone}

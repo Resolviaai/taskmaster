@@ -4,6 +4,12 @@ import { AlertTriangle, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { IconTile } from '@/components/ui/icon-tile';
+import {
+  hasOpenOverlay,
+  isTopOverlay,
+  registerOverlay,
+  unregisterOverlay,
+} from './overlay-stack';
 import { cn } from '@/lib/utils';
 
 export interface ConfirmDialogProps {
@@ -43,6 +49,7 @@ export function ConfirmDialog({
   confirmDisabled = false,
 }: ConfirmDialogProps) {
   const panelRef = React.useRef<HTMLDivElement>(null);
+  const overlayId = React.useId();
   const titleId = React.useId();
   const descId = React.useId();
 
@@ -59,12 +66,18 @@ export function ConfirmDialog({
 
     previouslyFocusedRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const prevOverflow = document.body.style.overflow;
+    const prevOverflow =
+      document.body.style.overflow === 'hidden' ? '' : document.body.style.overflow;
+    registerOverlay(overlayId);
     document.body.style.overflow = 'hidden';
-    panelRef.current?.focus();
+    if (!panelRef.current?.contains(document.activeElement)) {
+      panelRef.current?.focus();
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isTopOverlay(overlayId)) return;
       if (event.key === 'Escape' && !isLoadingRef.current) {
+        event.preventDefault();
         event.stopPropagation();
         onCloseRef.current();
         return;
@@ -91,16 +104,21 @@ export function ConfirmDialog({
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
-      previouslyFocusedRef.current?.focus();
+      unregisterOverlay(overlayId);
+      if (!hasOpenOverlay()) {
+        document.body.style.overflow = prevOverflow;
+      }
+      if (previouslyFocusedRef.current?.isConnected) {
+        previouslyFocusedRef.current.focus();
+      }
       previouslyFocusedRef.current = null;
     };
-  }, [open]);
+  }, [open, overlayId]);
 
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:items-center sm:pb-4">
       <div
         role="presentation"
         aria-hidden="true"
@@ -117,7 +135,7 @@ export function ConfirmDialog({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative z-10 w-full max-w-md rounded-lg bg-card p-5 text-card-foreground shadow-float outline-none',
+          'relative z-10 max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-lg bg-card p-5 text-card-foreground shadow-float outline-none',
           'animate-in fade-in-0 zoom-in-95 duration-200 ease-brand motion-reduce:animate-none',
         )}
       >

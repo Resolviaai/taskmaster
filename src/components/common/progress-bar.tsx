@@ -9,7 +9,7 @@ export interface ProgressBarProps extends React.HTMLAttributes<HTMLDivElement> {
   label?: string;
   /** Optional right caption (e.g., "8 / 12 videos"). */
   meta?: string;
-  /** Shows rounded percentage text (e.g., "20%") in green-600. */
+  /** Shows rounded percentage text (e.g., "20%") in green-700 / dark green-300. */
   showPercent?: boolean;
   /** Accessible label for screen readers when `label` is omitted. */
   ariaLabel?: string;
@@ -42,7 +42,7 @@ export function ProgressBar({
           <div className="flex shrink-0 items-baseline gap-2 tabular-nums">
             {meta ? <span className="font-medium text-muted-foreground">{meta}</span> : null}
             {showPercent ? (
-              <span className="font-semibold text-green-600 dark:text-green-300">
+              <span className="font-semibold text-green-700 dark:text-green-300">
                 {rounded}%
               </span>
             ) : null}

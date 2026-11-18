@@ -299,7 +299,7 @@ export function LogShareModal({
                   key={contact.id}
                   type="button"
                   onClick={() => addQuickContact(contact.name, contact.email)}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-border bg-secondary/70 px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-border bg-secondary/70 px-3.5 text-[12px] font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <UserPlus className="h-3 w-3" aria-hidden="true" />
                   <span>{contact.name}</span>
@@ -332,7 +332,7 @@ export function LogShareModal({
                   disabled={recipients.length <= 1}
                   onClick={() => removeRecipient(rec.key)}
                   aria-label={`Remove recipient ${index + 1}`}
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-12 w-12 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-pill-danger-text"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>

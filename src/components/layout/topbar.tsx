@@ -37,22 +37,38 @@ export function Topbar({ onOpenSearch }: TopbarProps) {
   const displayName = profile?.full_name ?? user?.email ?? 'Founder';
   const monogram = initialsOf(profile?.full_name, user?.email);
   const unreadLabel = unread > 0 ? `Notifications — ${unread} unread` : 'Notifications';
+  const isMac =
+    typeof navigator !== 'undefined' &&
+    /(Mac|iPhone|iPad|iPod)/i.test(
+      (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData
+        ?.platform ??
+        navigator.platform ??
+        navigator.userAgent ??
+        '',
+    );
+  const shortcutLabel = isMac ? '⌘K' : 'Ctrl+K';
 
   return (
     <header className="sticky top-0 z-20 hidden h-16 items-center gap-2.5 border-b border-border bg-card px-6 backdrop-blur md:flex">
-      <p className="min-w-0 flex-1 truncate text-h1 text-foreground">{pageTitleFor(pathname)}</p>
+      <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-muted-foreground">
+        <span>{organization?.name ?? 'Resolvia'}</span>
+        <span aria-hidden="true" className="mx-1.5 text-faint">
+          /
+        </span>
+        <span className="text-foreground">{pageTitleFor(pathname)}</span>
+      </p>
 
       <button
         type="button"
         onClick={onOpenSearch}
-        aria-label="Search workspace (⌘K)"
-        title="Search workspace (⌘K)"
+        aria-label={`Search workspace (${shortcutLabel})`}
+        title={`Search workspace (${shortcutLabel})`}
         className="inline-flex h-11 select-none items-center gap-2 rounded-full bg-secondary px-4 text-body text-muted-foreground transition-colors duration-150 ease-brand hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98]"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
         <span>Search</span>
         <kbd className="rounded-xs bg-card px-1.5 py-0.5 text-caption text-faint ring-1 ring-border">
-          ⌘K
+          {shortcutLabel}
         </kbd>
       </button>
 
@@ -67,7 +83,7 @@ export function Topbar({ onOpenSearch }: TopbarProps) {
         {unread > 0 && (
           <span
             aria-hidden="true"
-            className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-card"
+            className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-destructive ring-2 ring-card"
           />
         )}
       </Button>

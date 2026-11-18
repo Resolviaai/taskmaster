@@ -26,6 +26,7 @@ export interface GoalFormModalProps {
   open: boolean;
   onClose: () => void;
   organizationId: string | undefined;
+  organizationName?: string;
   defaultCurrency: string;
   todayKey: string;
   editingGoal: EnrichedMoneyGoal | null;
@@ -36,6 +37,7 @@ export function GoalFormModal({
   open,
   onClose,
   organizationId,
+  organizationName,
   defaultCurrency,
   todayKey,
   editingGoal,
@@ -247,7 +249,7 @@ export function GoalFormModal({
               onChange={(e) => setOwnerId(e.target.value)}
               className={SELECT_CLASS}
             >
-              <option value="">Shared (Resolvia)</option>
+              <option value="">Shared ({organizationName ?? 'Workspace'})</option>
               {founders.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.full_name || f.email}

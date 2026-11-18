@@ -35,6 +35,7 @@ export interface JournalTabProps {
   statusFilter: string;
   onStatusFilterChange: (v: string) => void;
   accounts: FinancialAccountRow[];
+  onGoToAccounts?: () => void;
 }
 
 interface DraftLine {
@@ -56,6 +57,7 @@ export function JournalTab({
   statusFilter,
   onStatusFilterChange,
   accounts,
+  onGoToAccounts,
 }: JournalTabProps) {
   const toast = useToast();
   const createMut = useCreateJournalEntry(organizationId, userId);
@@ -138,13 +140,12 @@ export function JournalTab({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-h2 text-foreground">
-            Double-Entry Journal{' '}
+            Double-entry journal{' '}
             {entries ? <span className="font-medium text-faint">({entries.length})</span> : null}
           </h2>
           <p className="text-meta text-muted-foreground">
-            Balanced drafts (debits = credits &gt; 0) can be posted permanently via{' '}
-            <code className="text-[12px]">post_journal_entry</code>. Posted lines are locked at the
-            database level.
+            Balanced drafts (debits = credits &gt; 0) can be posted permanently. Posted entries are
+            locked and cannot be edited.
           </p>
         </div>
         <Button onClick={openModal} className="min-h-[44px] shrink-0">
@@ -217,8 +218,70 @@ export function JournalTab({
                   ) : null}
                 </div>
 
-                {/* Journal lines table */}
-                <div className="overflow-x-auto rounded-sm border border-border">
+                {/* Mobile (< md): Stacked journal line cards (zero horizontal table scroll) */}
+                <div className="space-y-2 md:hidden">
+                  <ul className="divide-y divide-border rounded-sm border border-border">
+                    {entry.lines.map((line) => {
+                      const hasDebit = compareDecimalStrings(line.debit, '0') > 0;
+                      const hasCredit = compareDecimalStrings(line.credit, '0') > 0;
+                      return (
+                        <li key={line.id} className="space-y-1.5 px-3 py-2.5 text-[13px]">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-medium text-foreground">{line.accountName}</p>
+                              {line.description ? (
+                                <p className="mt-0.5 text-[12px] text-muted-foreground">
+                                  {line.description}
+                                </p>
+                              ) : null}
+                            </div>
+                            <div className="shrink-0 text-right">
+                              {hasDebit ? (
+                                <div>
+                                  <span className="mr-1.5 text-[12px] font-medium text-faint">Dr</span>
+                                  <Money
+                                    amount={line.debit}
+                                    currency={line.accountCurrency}
+                                    className="font-semibold text-foreground"
+                                  />
+                                </div>
+                              ) : null}
+                              {hasCredit ? (
+                                <div>
+                                  <span className="mr-1.5 text-[12px] font-medium text-faint">Cr</span>
+                                  <Money
+                                    amount={line.credit}
+                                    currency={line.accountCurrency}
+                                    className="font-semibold text-foreground"
+                                  />
+                                </div>
+                              ) : null}
+                              {!hasDebit && !hasCredit ? (
+                                <span className="text-faint">—</span>
+                              ) : null}
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-secondary/40 px-3 py-2 text-[12px] font-semibold">
+                    <span className="text-muted-foreground">
+                      Totals {entry.isBalanced ? '(Balanced)' : '(Unbalanced)'}
+                    </span>
+                    <div className="flex items-center gap-3 tabular-nums text-foreground">
+                      <span>
+                        Dr <Money amount={entry.totalDebit} currency={lineCurrency} />
+                      </span>
+                      <span>
+                        Cr <Money amount={entry.totalCredit} currency={lineCurrency} />
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Desktop (>= md): Journal lines table */}
+                <div className="hidden overflow-x-auto rounded-sm border border-border md:block">
                   <table className="w-full border-collapse text-left text-[13px]">
                     <thead>
                       <tr className="border-b border-border bg-secondary/50 text-[12px] text-muted-foreground">
@@ -317,9 +380,25 @@ export function JournalTab({
           ) : null}
 
           {accounts.length === 0 ? (
-            <div className="rounded-sm bg-amber-100/80 p-3 text-meta text-foreground dark:bg-amber-600/15">
-              Create at least one financial account in the Accounts tab before drafting journal
-              entries.
+            <div className="flex flex-col gap-2.5 rounded-sm bg-amber-100/80 p-3 text-meta text-foreground dark:bg-amber-600/15 sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                Create at least one financial account in the Accounts tab before drafting journal
+                entries.
+              </p>
+              {onGoToAccounts ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setCreateOpen(false);
+                    onGoToAccounts();
+                  }}
+                  className="min-h-[44px] shrink-0"
+                >
+                  Go to Accounts
+                </Button>
+              ) : null}
             </div>
           ) : null}
 
@@ -357,6 +436,7 @@ export function JournalTab({
               <Button
                 variant="secondary"
                 size="sm"
+                className="min-h-[44px]"
                 onClick={() =>
                   setLines((prev) => [
                     ...prev,
@@ -496,7 +576,7 @@ export function JournalTab({
         }}
         onConfirm={handleConfirmPost}
         title={`Post Journal #${confirmPostEntry?.entry_number ?? ''}?`}
-        description="Once posted, this journal entry and all of its lines become permanently immutable in PostgreSQL. Corrections can only be made via a new reversing entry."
+        description="Once posted, this journal entry and all of its lines are permanently locked. Corrections can only be made via a new reversing entry."
         confirmLabel="Post entry permanently"
         tone="primary"
         isLoading={postMut.isPending}

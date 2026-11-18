@@ -25,6 +25,12 @@ export {
 export { ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog';
 export { ModalSheet, type ModalSheetProps } from './modal-sheet';
 export {
+  hasOpenOverlay,
+  isTopOverlay,
+  registerOverlay,
+  unregisterOverlay,
+} from './overlay-stack';
+export {
   ToastProvider,
   useToast,
   type ToastContextValue,

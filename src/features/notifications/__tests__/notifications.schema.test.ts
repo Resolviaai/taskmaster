@@ -134,12 +134,20 @@ describe('entity deep-link resolution (resolveNotificationHref)', () => {
     expect(resolveNotificationHref('payment_record', TASK_ID)).toBe('/finance');
     expect(resolveNotificationHref('invoice', TASK_ID)).toBe('/finance');
     expect(resolveNotificationHref('workflow', TASK_ID)).toBe('/workflows');
-    expect(resolveNotificationHref('workflow_run', TASK_ID)).toBe('/workflows');
+    expect(resolveNotificationHref('workflow_run', TASK_ID)).toBe(
+      `/workflows?tab=runs&run=${TASK_ID}`,
+    );
+    expect(resolveNotificationHref('workflow_run', null)).toBe('/workflows');
+    expect(resolveNotificationHref('workflow_template', TASK_ID)).toBe(
+      `/workflows?tab=templates&template=${TASK_ID}`,
+    );
+    expect(resolveNotificationHref('workflow_template', null)).toBe('/workflows');
     expect(resolveNotificationHref('inbox', TASK_ID)).toBe('/inbox');
     expect(resolveNotificationHref('editor_payable', TASK_ID)).toBe('/editors');
     expect(resolveNotificationHref('client_shared_item', TASK_ID)).toBe('/client-sharing');
     expect(resolveNotificationHref('money_goal', TASK_ID)).toBe('/money-goals');
-    expect(resolveNotificationHref('knowledge_document', TASK_ID)).toBe('/knowledge');
+    expect(resolveNotificationHref('knowledge_document', TASK_ID)).toBe(`/knowledge/${TASK_ID}`);
+    expect(resolveNotificationHref('knowledge_document', null)).toBe('/knowledge');
     expect(resolveNotificationHref('availability', null)).toBe('/availability');
   });
 

@@ -72,10 +72,11 @@ export function TaskBoardView({
   };
 
   return (
-    <div
-      aria-label="Task Kanban board"
-      className="grid grid-cols-1 gap-4 lg:grid-cols-5"
-    >
+    <div className="overflow-x-auto pb-2">
+      <div
+        aria-label="Task Kanban board"
+        className="flex gap-4"
+      >
       {KANBAN_COLUMNS.map((column) => {
         const columnItems = items.filter((item) =>
           column.statuses.includes(item.task.status as TaskStatus),
@@ -99,7 +100,7 @@ export function TaskBoardView({
             }}
             onDrop={(e) => handleDropOnColumn(column, e)}
             className={cn(
-              'flex min-h-[420px] flex-col rounded-md bg-secondary/55 p-3 transition-colors duration-150',
+              'flex min-h-[420px] min-w-[268px] flex-1 flex-col rounded-md bg-secondary/55 p-3 transition-colors duration-150',
               'dark:bg-secondary/40',
               isDropActive && 'ring-2 ring-ring bg-accent/40',
             )}
@@ -240,7 +241,7 @@ export function TaskBoardView({
                           value={task.status}
                           disabled={disabled}
                           onChange={(e) => onMoveTask(item, e.target.value as TaskStatus)}
-                          className="h-9 w-full rounded-xs border border-input bg-secondary/40 px-2 text-[12px] font-medium text-foreground focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+                          className="min-h-[44px] w-full rounded-xs border border-input bg-secondary/40 px-2.5 text-[12px] font-medium text-foreground focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
                         >
                           {TASK_STATUSES.map((st) => (
                             <option key={st} value={st}>
@@ -257,6 +258,7 @@ export function TaskBoardView({
           </section>
         );
       })}
+      </div>
     </div>
   );
 }

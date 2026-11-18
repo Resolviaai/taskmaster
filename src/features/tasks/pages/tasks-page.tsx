@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,7 +12,6 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
-  WifiOff,
   X,
 } from 'lucide-react';
 
@@ -117,6 +116,7 @@ const CIRCULAR_ICON_BTN_CLASS =
 
 export function TasksPage() {
   const { organization, user } = useSession();
+  const navigate = useNavigate();
   const { id: routeTaskId } = useParams<{ id?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -168,18 +168,19 @@ export function TasksPage() {
 
   React.useEffect(() => {
     const parsed = parseFilterParam(urlFilter);
-    if (parsed) {
-      setActiveChip(parsed);
-    }
+    setActiveChip(parsed ?? 'my');
   }, [urlFilter]);
 
   React.useEffect(() => {
     if (routeTaskId) {
+      const next = new URLSearchParams(searchParams);
+      next.set('task', routeTaskId);
       setSelectedTaskId(routeTaskId);
-    } else if (urlTaskId) {
-      setSelectedTaskId(urlTaskId);
+      navigate(`/tasks?${next.toString()}`, { replace: true });
+      return;
     }
-  }, [routeTaskId, urlTaskId]);
+    setSelectedTaskId(urlTaskId);
+  }, [routeTaskId, urlTaskId, navigate, searchParams]);
 
   const handleCloseQuickAdd = React.useCallback(() => {
     setQuickAddOpen(false);
@@ -209,9 +210,14 @@ export function TasksPage() {
       } else {
         next.delete('task');
       }
+      if (routeTaskId) {
+        const qs = next.toString();
+        navigate(qs ? `/tasks?${qs}` : '/tasks', { replace: true });
+        return;
+      }
       setSearchParams(next, { replace: true });
     },
-    [searchParams, setSearchParams],
+    [routeTaskId, navigate, searchParams, setSearchParams],
   );
 
   // Data queries & mutations
@@ -281,56 +287,8 @@ export function TasksPage() {
     ],
   );
 
-  // Board shows all top-level tasks across statuses matching secondary filters + search
-  const boardTasks = React.useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return enrichedTasks.filter((item) => {
-      if (item.task.parent_task_id) return false;
-      if (
-        activeChip === 'my' &&
-        currentUserId &&
-        !item.assignees.some((a) => a.userId === currentUserId) &&
-        !(item.assignees.length === 0 && item.task.created_by === currentUserId)
-      ) {
-        return false;
-      }
-      if (statusFilter !== 'all' && item.task.status !== statusFilter) return false;
-      if (priorityFilter !== 'all' && item.task.priority !== priorityFilter) return false;
-      if (aiLevelFilter === 'escalated') {
-        if (
-          item.evaluation.escalationState !== 'escalated' &&
-          item.evaluation.escalationState !== 'overdue' &&
-          item.evaluation.escalationState !== 'at_risk'
-        ) {
-          return false;
-        }
-      } else if (aiLevelFilter !== 'all' && item.evaluation.level !== aiLevelFilter) {
-        return false;
-      }
-      if (clientFilter !== 'all' && item.task.client_id !== clientFilter) return false;
-      if (query.length > 0) {
-        const haystack = [
-          item.task.title,
-          item.task.description ?? '',
-          item.clientName ?? '',
-          item.projectName ?? '',
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(query)) return false;
-      }
-      return true;
-    });
-  }, [
-    enrichedTasks,
-    activeChip,
-    currentUserId,
-    searchQuery,
-    statusFilter,
-    priorityFilter,
-    aiLevelFilter,
-    clientFilter,
-  ]);
+  // Board respects the active filter chip, secondary filters, search, and sort order
+  const boardTasks = filteredTasks;
 
   const buckets = React.useMemo(
     () => groupTasksIntoBuckets(filteredTasks, boundaries, enrichedTasks, activeChip),
@@ -384,6 +342,19 @@ export function TasksPage() {
   const showDesktopSidePanel = isDesktop && viewMode === 'list';
   const showDetailSheet = Boolean(selectedTask) && !showDesktopSidePanel;
 
+  // Allow Escape to close the desktop side TaskDetailPanel when no modal/dialog is open above it
+  React.useEffect(() => {
+    if (!showDesktopSidePanel || !selectedTaskId) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (quickAddOpen || filterSheetOpen) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      handleSelectTask(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showDesktopSidePanel, selectedTaskId, quickAddOpen, filterSheetOpen, handleSelectTask]);
+
   const totalOpenTasks = chipCounts.shared;
   const showOverdueStrip =
     !workspaceQuery.isLoading &&
@@ -410,7 +381,7 @@ export function TasksPage() {
                 aria-pressed={viewMode === 'list'}
                 onClick={() => setViewMode('list')}
                 className={cn(
-                  'inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150',
+                  'inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   viewMode === 'list'
                     ? 'bg-card text-foreground shadow-card'
                     : 'text-muted-foreground hover:text-foreground',
@@ -424,7 +395,7 @@ export function TasksPage() {
                 aria-pressed={viewMode === 'board'}
                 onClick={() => setViewMode('board')}
                 className={cn(
-                  'inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150',
+                  'inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   viewMode === 'board'
                     ? 'bg-card text-foreground shadow-card'
                     : 'text-muted-foreground hover:text-foreground',
@@ -488,17 +459,6 @@ export function TasksPage() {
         }
       />
 
-      {/* Offline Banner */}
-      {isOffline ? (
-        <div
-          role="alert"
-          className="flex items-center gap-2.5 rounded-md bg-pill-warn px-4 py-3 text-meta font-medium text-pill-warn-text"
-        >
-          <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>You are offline. Viewing cached tasks — editing is paused until reconnected.</span>
-        </div>
-      ) : null}
-
       {/* Expandable Pill Search Bar */}
       {searchOpen ? (
         <SearchInput
@@ -539,7 +499,7 @@ export function TasksPage() {
           <button
             type="button"
             onClick={() => handleChangeChip('overdue')}
-            className="inline-flex min-h-[36px] shrink-0 items-center rounded-full bg-card/90 px-3 text-[12px] font-semibold text-pill-danger-text transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-card/90 px-3.5 text-[12px] font-semibold text-pill-danger-text transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Review overdue
           </button>
@@ -556,7 +516,7 @@ export function TasksPage() {
           <button
             type="button"
             onClick={handleResetFilters}
-            className="font-semibold text-green-700 hover:underline dark:text-green-300"
+            className="inline-flex min-h-[44px] items-center rounded-xs px-2 font-semibold text-green-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-300"
           >
             Clear all
           </button>
@@ -613,7 +573,7 @@ export function TasksPage() {
                         type="button"
                         onClick={() => toggleBucketCollapsed(bucket.key, bucket.defaultCollapsed)}
                         aria-expanded={!collapsed}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
                       >
                         {collapsed ? (
                           <ChevronRight className="h-4 w-4 text-faint" aria-hidden="true" />
@@ -678,7 +638,7 @@ export function TasksPage() {
                       type="button"
                       aria-label="Close task details"
                       onClick={() => handleSelectTask(null)}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>

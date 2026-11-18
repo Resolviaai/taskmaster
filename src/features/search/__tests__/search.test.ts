@@ -9,10 +9,12 @@ vi.mock('@/lib/supabase', () => ({
 import {
   buildGroupedSearchSections,
   filterNavigationCommands,
+  runGlobalSearch,
   sanitizeSearchPattern,
   sanitizeVaultSearchRow,
   toVaultCommandItem,
 } from '@/features/search/services/search.service';
+import { supabase } from '@/lib/supabase';
 
 describe('Global ⌘K Search security & grouping', () => {
   it('STRICTLY excludes vault_items.content from vault search results', () => {
@@ -87,5 +89,39 @@ describe('Global ⌘K Search security & grouping', () => {
     expect(sections.map((s) => s.id)).toEqual(['navigation', 'client', 'vault']);
     expect(sections[1]?.items[0]?.title).toBe('BlockEdge');
     expect(sections[2]?.label).toBe('Vault (Titles Only)');
+  });
+
+  it('tracks partial and total query failures in runGlobalSearch', async () => {
+    const mockFrom = vi.mocked(supabase.from);
+    mockFrom.mockImplementation(((table: string) => {
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        is: () => chain,
+        ilike: () => chain,
+        or: () => chain,
+        limit: () => {
+          if (table === 'tasks') {
+            return Promise.resolve({
+              data: [{ id: 't-1', title: 'Edit sample', status: 'todo', priority: 'high' }],
+              error: null,
+            });
+          }
+          if (table === 'clients') {
+            return Promise.resolve({ data: null, error: { message: 'network timeout' } });
+          }
+          if (table === 'projects') {
+            return Promise.reject(new Error('offline'));
+          }
+          return Promise.resolve({ data: [], error: null });
+        },
+      };
+      return chain;
+    }) as never);
+
+    const res = await runGlobalSearch('org-1', 'sample');
+    expect(res.tasks).toHaveLength(1);
+    expect(res.failedSections).toEqual(['Clients', 'Projects']);
+    expect(res.totalSections).toBe(6);
   });
 });

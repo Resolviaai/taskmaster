@@ -264,7 +264,7 @@ export function RecordUploadSheet({
     <ModalSheet
       open={open}
       onClose={() => {
-        if (!isUploading) onClose();
+        if (!isUploading && !isRecording) onClose();
       }}
       title="New voice note"
       description={`Private workspace audio (max ${STORAGE_BUCKETS['voice-notes'].maxLabel}).`}
@@ -309,7 +309,7 @@ export function RecordUploadSheet({
             disabled={isRecording || isUploading}
             onClick={() => setTab('record')}
             className={cn(
-              'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full text-[13px] font-semibold transition-colors',
+              'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               tab === 'record'
                 ? 'bg-card text-foreground shadow-card'
                 : 'text-muted-foreground hover:text-foreground',
@@ -325,7 +325,7 @@ export function RecordUploadSheet({
             disabled={isRecording || isUploading}
             onClick={() => setTab('upload')}
             className={cn(
-              'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full text-[13px] font-semibold transition-colors',
+              'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               tab === 'upload'
                 ? 'bg-card text-foreground shadow-card'
                 : 'text-muted-foreground hover:text-foreground',
@@ -363,7 +363,10 @@ export function RecordUploadSheet({
             ) : isRecording ? (
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-2 rounded-full bg-pill-danger px-3.5 py-1.5 text-[13px] font-semibold text-pill-danger-text tabular-nums">
-                  <span className="h-2.5 w-2.5 rounded-full bg-red-600 animate-pulse" />
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 rounded-full bg-red-600 animate-pulse motion-reduce:animate-none"
+                  />
                   <span>Recording · {formatAudioDuration(recordingSeconds) ?? '0:00'}</span>
                 </div>
                 <div>
@@ -409,7 +412,7 @@ export function RecordUploadSheet({
               accept="audio/*"
               disabled={isUploading}
               onChange={(e) => void handleFileChange(e)}
-              className="block w-full text-[13px] text-muted-foreground file:mr-3 file:min-h-[40px] file:rounded-full file:border-0 file:bg-accent file:px-4 file:text-[13px] file:font-semibold file:text-accent-foreground hover:file:bg-green-200/70"
+              className="block w-full text-[13px] text-muted-foreground file:mr-3 file:min-h-[44px] file:rounded-full file:border-0 file:bg-accent file:px-4 file:text-[13px] file:font-semibold file:text-accent-foreground hover:file:bg-green-200/70 dark:hover:file:bg-green-500/25"
             />
           </div>
         )}

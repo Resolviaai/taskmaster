@@ -53,6 +53,7 @@ export interface GoalDetailModalProps {
   goal: EnrichedMoneyGoal | null;
   onClose: () => void;
   organizationId: string | undefined;
+  organizationName?: string;
   userId: string | undefined;
   todayKey: string;
   linkablePayments: GoalLinkablePayment[];
@@ -63,6 +64,7 @@ export function GoalDetailModal({
   goal,
   onClose,
   organizationId,
+  organizationName,
   userId,
   todayKey,
   linkablePayments,
@@ -170,7 +172,7 @@ export function GoalDetailModal({
           ? `Target date: ${formatGoalDate(goal.target_date)}${goal.ownerName ? ` · Owner: ${goal.ownerName}` : ''}`
           : goal.ownerName
             ? `Owner: ${goal.ownerName}`
-            : 'Resolvia shared money goal'
+            : `${organizationName ?? 'Workspace'} shared money goal`
       }
       size="xl"
       footer={
@@ -207,7 +209,7 @@ export function GoalDetailModal({
                 value={goal.status}
                 disabled={updateStatusMut.isPending}
                 onChange={(e) => void handleStatusTransition(e.target.value as MoneyGoalStatus)}
-                className="h-9 rounded-full border border-input bg-card px-3 text-[12px] font-semibold text-foreground focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
+                className="min-h-[44px] rounded-full border border-input bg-card px-3.5 text-[13px] font-semibold text-foreground focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 {MONEY_GOAL_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -218,21 +220,21 @@ export function GoalDetailModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-1">
+          <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-3">
             <div>
-              <p className="text-[11px] font-semibold text-muted-foreground">Contributed</p>
-              <p className="mt-0.5 text-[16px] font-bold text-green-600 dark:text-green-300">
+              <p className="text-[12px] font-semibold text-muted-foreground">Contributed</p>
+              <p className="mt-0.5 text-[16px] font-bold text-green-700 dark:text-green-300">
                 <Money amount={goal.contributedAmount} currency={goal.currency} />
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold text-muted-foreground">Target</p>
+              <p className="text-[12px] font-semibold text-muted-foreground">Target</p>
               <p className="mt-0.5 text-[16px] font-bold text-foreground">
                 <Money amount={goal.target_amount} currency={goal.currency} />
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold text-muted-foreground">Remaining</p>
+              <p className="text-[12px] font-semibold text-muted-foreground">Remaining</p>
               <p className="mt-0.5 text-[16px] font-bold text-foreground">
                 <Money amount={goal.remainingAmount} currency={goal.currency} />
               </p>

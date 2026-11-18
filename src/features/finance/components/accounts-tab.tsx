@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { normalizeSupabaseError, sumDecimalStrings } from '@/lib/api';
 import {
   FINANCIAL_ACCOUNT_TYPE_META,
@@ -180,7 +181,25 @@ export function AccountsTab({
       <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-caption text-muted-foreground">Cash balance (as of today)</p>
-          {cashTotalsByCurrency.length === 0 ? (
+          {accountsLoading ? (
+            <div role="status" aria-label="Loading cash balance" className="mt-1.5">
+              <Skeleton className="h-8 w-36" />
+            </div>
+          ) : accountsError ? (
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <p className="text-meta font-semibold text-pill-danger-text">
+                Cash balance unavailable — could not load accounts.
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onRetryAccounts}
+                className="min-h-[44px]"
+              >
+                Retry
+              </Button>
+            </div>
+          ) : cashTotalsByCurrency.length === 0 ? (
             <p className="mt-1 text-h1 text-foreground">
               <Money amount="0.00" currency={defaultCurrency} />
             </p>

@@ -2,6 +2,12 @@ import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
+import {
+  hasOpenOverlay,
+  isTopOverlay,
+  registerOverlay,
+  unregisterOverlay,
+} from './overlay-stack';
 import { cn } from '@/lib/utils';
 
 export interface ModalSheetProps {
@@ -42,6 +48,7 @@ export function ModalSheet({
   className,
 }: ModalSheetProps) {
   const panelRef = React.useRef<HTMLDivElement>(null);
+  const overlayId = React.useId();
   const titleId = React.useId();
   const descId = React.useId();
 
@@ -55,12 +62,18 @@ export function ModalSheet({
 
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const prevOverflow = document.body.style.overflow;
+    const prevOverflow =
+      document.body.style.overflow === 'hidden' ? '' : document.body.style.overflow;
+    registerOverlay(overlayId);
     document.body.style.overflow = 'hidden';
-    panelRef.current?.focus();
+    if (!panelRef.current?.contains(document.activeElement)) {
+      panelRef.current?.focus();
+    }
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!isTopOverlay(overlayId)) return;
       if (event.key === 'Escape') {
+        event.preventDefault();
         event.stopPropagation();
         onCloseRef.current();
         return;
@@ -87,10 +100,15 @@ export function ModalSheet({
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = prevOverflow;
-      previouslyFocused?.focus();
+      unregisterOverlay(overlayId);
+      if (!hasOpenOverlay()) {
+        document.body.style.overflow = prevOverflow;
+      }
+      if (previouslyFocused?.isConnected) {
+        previouslyFocused.focus();
+      }
     };
-  }, [open]);
+  }, [open, overlayId]);
 
   if (!open) return null;
 
@@ -110,8 +128,8 @@ export function ModalSheet({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative z-10 flex max-h-[90dvh] w-full flex-col rounded-t-lg bg-card text-card-foreground shadow-float outline-none',
-          'md:max-h-[85dvh] md:rounded-lg',
+          'relative z-10 flex max-h-[85dvh] w-full flex-col rounded-t-lg bg-card text-card-foreground shadow-float outline-none',
+          'md:rounded-lg',
           'animate-in fade-in-0 slide-in-from-bottom-8 md:slide-in-from-bottom-2 [animation-duration:250ms] ease-brand motion-reduce:animate-none',
           SIZE_CLASSES[size],
           className,
@@ -143,7 +161,14 @@ export function ModalSheet({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div
+          className={cn(
+            'min-h-0 flex-1 overflow-y-auto px-5 py-4',
+            footer === undefined && 'pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4',
+          )}
+        >
+          {children}
+        </div>
 
         {footer !== undefined ? (
           <div className="shrink-0 border-t border-border px-5 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] md:pb-3.5">

@@ -1,8 +1,10 @@
 import * as React from 'react';
+import { Link } from 'react-router-dom';
 import { FileText, Link2, Plus, Trash2 } from 'lucide-react';
 
 import {
   CardListSkeleton,
+  ConfirmDialog,
   DetailSkeleton,
   EmptyState,
   ErrorState,
@@ -20,7 +22,9 @@ import { compareDecimalStrings, normalizeSupabaseError } from '@/lib/api';
 import {
   INVOICE_STATUS_META,
   INVOICE_STATUSES,
+  PAYMENT_STATUS_META,
   type InvoiceStatus,
+  type PaymentStatus,
 } from '@/schemas/enums';
 import {
   COMMON_CURRENCIES,
@@ -76,6 +80,10 @@ export function InvoicesTab({
 
   const [createOpen, setCreateOpen] = React.useState(false);
   const [selectedInvoiceId, setSelectedInvoiceId] = React.useState<string | null>(null);
+  const [invoiceToCancel, setInvoiceToCancel] = React.useState<{
+    id: string;
+    invoiceNumber: string;
+  } | null>(null);
 
   // Create invoice form state (default currency USD per DB schema!)
   const [clientId, setClientId] = React.useState('');
@@ -197,7 +205,7 @@ export function InvoicesTab({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-h2 text-foreground">
-            Client Invoices{' '}
+            Client invoices{' '}
             {invoices ? <span className="font-medium text-faint">({invoices.length})</span> : null}
           </h2>
           <p className="text-meta text-muted-foreground">
@@ -243,7 +251,7 @@ export function InvoicesTab({
                     setSelectedInvoiceId(inv.id);
                     setAllocErr(null);
                   }}
-                  className="flex min-h-[76px] w-full flex-col gap-2 rounded-md bg-card p-4 text-left shadow-card transition-all hover:shadow-float sm:flex-row sm:items-center sm:justify-between"
+                  className="flex min-h-[76px] w-full flex-col gap-2 rounded-md bg-card p-4 text-left shadow-card transition-all hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <IconTile tint="amber" size="sm">
@@ -330,8 +338,15 @@ export function InvoicesTab({
           ) : null}
 
           {clients.length === 0 ? (
-            <div className="rounded-sm bg-amber-100/80 p-3 text-meta text-foreground dark:bg-amber-600/15">
-              Add a client in the Clients module first before issuing an invoice.
+            <div className="flex flex-col gap-2.5 rounded-sm bg-amber-100/80 p-3 text-meta text-foreground dark:bg-amber-600/15 sm:flex-row sm:items-center sm:justify-between">
+              <p>Add a client in the Clients module first before issuing an invoice.</p>
+              <Link
+                to="/clients"
+                onClick={() => setCreateOpen(false)}
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-card px-4 text-[13px] font-semibold text-foreground shadow-card transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Go to Clients
+              </Link>
             </div>
           ) : null}
 
@@ -436,6 +451,7 @@ export function InvoicesTab({
               <Button
                 variant="secondary"
                 size="sm"
+                className="min-h-[44px]"
                 onClick={() =>
                   setItems((prev) => [...prev, { description: '', quantity: '1', unit_price: '' }])
                 }
@@ -595,9 +611,9 @@ export function InvoicesTab({
         ) : (
           <div className="space-y-5">
             {/* Summary strip */}
-            <div className="grid grid-cols-3 gap-2.5 rounded-md bg-secondary p-3.5">
+            <div className="grid grid-cols-1 gap-2.5 rounded-md bg-secondary p-3.5 sm:grid-cols-3">
               <div>
-                <p className="text-[11px] font-semibold text-muted-foreground">Invoiced total</p>
+                <p className="text-[12px] font-semibold text-muted-foreground">Invoiced total</p>
                 <p className="mt-0.5 text-[16px] font-bold text-foreground">
                   <Money
                     amount={detailQuery.data.invoice.total_amount}
@@ -606,8 +622,8 @@ export function InvoicesTab({
                 </p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-muted-foreground">Allocated</p>
-                <p className="mt-0.5 text-[16px] font-bold text-green-600 dark:text-green-300">
+                <p className="text-[12px] font-semibold text-muted-foreground">Allocated</p>
+                <p className="mt-0.5 text-[16px] font-bold text-green-700 dark:text-green-300">
                   <Money
                     amount={detailQuery.data.invoice.allocatedAmount}
                     currency={detailQuery.data.invoice.currency}
@@ -615,7 +631,7 @@ export function InvoicesTab({
                 </p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-muted-foreground">
+                <p className="text-[12px] font-semibold text-muted-foreground">
                   Outstanding (invoiced)
                 </p>
                 <p className="mt-0.5 text-[16px] font-bold text-foreground">
@@ -640,7 +656,7 @@ export function InvoicesTab({
                     size="sm"
                     disabled={updateStatusMut.isPending}
                     onClick={() => void handleStatusChange(detailQuery.data.invoice.id, 'sent')}
-                    className="min-h-[40px]"
+                    className="min-h-[44px]"
                   >
                     Mark sent
                   </Button>
@@ -652,7 +668,7 @@ export function InvoicesTab({
                     size="sm"
                     disabled={updateStatusMut.isPending}
                     onClick={() => void handleStatusChange(detailQuery.data.invoice.id, 'overdue')}
-                    className="min-h-[40px]"
+                    className="min-h-[44px]"
                   >
                     Mark overdue
                   </Button>
@@ -664,9 +680,12 @@ export function InvoicesTab({
                     size="sm"
                     disabled={updateStatusMut.isPending}
                     onClick={() =>
-                      void handleStatusChange(detailQuery.data.invoice.id, 'cancelled')
+                      setInvoiceToCancel({
+                        id: detailQuery.data.invoice.id,
+                        invoiceNumber: detailQuery.data.invoice.invoice_number,
+                      })
                     }
-                    className="min-h-[40px] text-pill-danger-text"
+                    className="min-h-[44px] text-pill-danger-text"
                   >
                     Cancel invoice
                   </Button>
@@ -722,7 +741,9 @@ export function InvoicesTab({
                         </p>
                         <p className="text-[12px] text-muted-foreground">
                           {formatFullDate(alloc.paymentDate)} ·{' '}
-                          {alloc.paymentStatus ?? 'completed'}
+                          {PAYMENT_STATUS_META[
+                            (alloc.paymentStatus ?? 'completed') as PaymentStatus
+                          ]?.label ?? 'Completed'}
                         </p>
                       </div>
                       <Money
@@ -774,6 +795,7 @@ export function InvoicesTab({
                         type="text"
                         inputMode="decimal"
                         required
+                        aria-label={`Allocation amount (${detailQuery.data.invoice.currency})`}
                         placeholder={`Amount (${detailQuery.data.invoice.currency})`}
                         value={allocAmount}
                         onChange={(e) => setAllocAmount(e.target.value.replace(/,/g, ''))}
@@ -798,6 +820,27 @@ export function InvoicesTab({
           </div>
         )}
       </ModalSheet>
+
+      <ConfirmDialog
+        open={Boolean(invoiceToCancel)}
+        onClose={() => {
+          if (!updateStatusMut.isPending) setInvoiceToCancel(null);
+        }}
+        onConfirm={async () => {
+          if (!invoiceToCancel) return;
+          await handleStatusChange(invoiceToCancel.id, 'cancelled');
+          setInvoiceToCancel(null);
+        }}
+        title={
+          invoiceToCancel
+            ? `Cancel invoice ${invoiceToCancel.invoiceNumber}?`
+            : 'Cancel invoice?'
+        }
+        description="This permanently marks the invoice as cancelled and removes it from open receivables. Cancelled invoices cannot be reopened."
+        confirmLabel="Cancel invoice"
+        tone="destructive"
+        isLoading={updateStatusMut.isPending}
+      />
     </div>
   );
 }

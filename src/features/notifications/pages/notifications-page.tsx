@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Bell,
   CheckCheck,
@@ -51,15 +51,36 @@ const AUTO_SYNCED_SESSIONS = new Set<string>();
 
 export function NotificationsPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { organization, user, profile, orgMembers } = useSession();
 
   const organizationId = organization?.id;
   const userId = user?.id;
   const senderName = profile?.full_name ?? user?.email ?? null;
 
-  const [activeTab, setActiveTab] = React.useState<NotificationTab>('feed');
+  const urlTab: NotificationTab =
+    searchParams.get('tab') === 'preferences' ? 'preferences' : 'feed';
+  const [activeTab, setActiveTab] = React.useState<NotificationTab>(urlTab);
   const [activeFilter, setActiveFilter] = React.useState<NotificationFeedFilter>('unread');
   const [nudgeModalOpen, setNudgeModalOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    setActiveTab(urlTab);
+  }, [urlTab]);
+
+  const handleTabChange = React.useCallback(
+    (nextTab: NotificationTab) => {
+      setActiveTab(nextTab);
+      const nextParams = new URLSearchParams(searchParams);
+      if (nextTab === 'preferences') {
+        nextParams.set('tab', 'preferences');
+      } else {
+        nextParams.delete('tab');
+      }
+      setSearchParams(nextParams, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
 
   const notificationsQuery = useNotificationsList(organizationId, userId);
   const preferencesQuery = useNotificationPreferences(organizationId, userId);
@@ -190,10 +211,13 @@ export function NotificationsPage() {
                 size="sm"
                 disabled={markAllReadMutation.isPending}
                 onClick={handleMarkAllRead}
-                className="min-h-[44px]"
+                aria-label="Mark all read"
+                className="min-h-[44px] min-w-[44px] px-3 sm:px-4"
               >
                 <CheckCheck className="h-4 w-4" aria-hidden="true" />
-                <span>{markAllReadMutation.isPending ? 'Marking…' : 'Mark all read'}</span>
+                <span className="hidden sm:inline">
+                  {markAllReadMutation.isPending ? 'Marking…' : 'Mark all read'}
+                </span>
               </Button>
             ) : null}
 
@@ -201,10 +225,12 @@ export function NotificationsPage() {
               variant="primary"
               size="sm"
               onClick={() => setNudgeModalOpen(true)}
-              className="min-h-[44px]"
+              aria-label="Send nudge"
+              className="min-h-[44px] min-w-[44px] px-3 sm:px-4"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
-              <span>Send nudge</span>
+              <span className="sm:hidden">Nudge</span>
+              <span className="hidden sm:inline">Send nudge</span>
             </Button>
           </div>
         }
@@ -223,7 +249,7 @@ export function NotificationsPage() {
             id="notifications-tab-feed"
             aria-selected={activeTab === 'feed'}
             aria-controls="notifications-panel-feed"
-            onClick={() => setActiveTab('feed')}
+            onClick={() => handleTabChange('feed')}
             className={cn(
               'inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors duration-150 ease-brand',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -247,7 +273,7 @@ export function NotificationsPage() {
             id="notifications-tab-preferences"
             aria-selected={activeTab === 'preferences'}
             aria-controls="notifications-panel-preferences"
-            onClick={() => setActiveTab('preferences')}
+            onClick={() => handleTabChange('preferences')}
             className={cn(
               'inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors duration-150 ease-brand',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -361,7 +387,7 @@ export function NotificationsPage() {
               />
             )
           ) : (
-            <div className="space-y-3" role="feed" aria-label="Notifications feed">
+            <div className="max-w-4xl space-y-3" role="feed" aria-label="Notifications feed">
               {filteredNotifications.map((notification) => {
                 const isRowBusy =
                   (markReadMutation.isPending && markReadMutation.variables === notification.id) ||

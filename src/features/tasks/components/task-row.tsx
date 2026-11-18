@@ -125,7 +125,7 @@ export function TaskRow({
             'flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors duration-150',
             isCompleted
               ? 'border-green-600 bg-green-600 text-white dark:border-green-400 dark:bg-green-500'
-              : 'border-muted-foreground/50 bg-transparent group-hover:border-green-600 dark:border-muted-foreground/60',
+              : 'border-muted-foreground/75 bg-transparent group-hover:border-green-600 dark:border-muted-foreground/75',
           )}
         >
           {isCompleted ? <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" /> : null}

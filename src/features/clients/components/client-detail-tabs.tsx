@@ -292,22 +292,22 @@ export function ClientContactsTab({
                 {contact.designation ? (
                   <p className="mt-0.5 text-meta text-muted-foreground">{contact.designation}</p>
                 ) : null}
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-muted-foreground">
+                <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-meta text-muted-foreground">
                   {contact.email ? (
                     <a
                       href={`mailto:${contact.email}`}
-                      className="inline-flex items-center gap-1.5 text-green-700 hover:underline dark:text-green-300"
+                      className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 break-all text-green-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-300"
                     >
-                      <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{contact.email}</span>
+                      <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 break-all">{contact.email}</span>
                     </a>
                   ) : null}
                   {contact.phone ? (
                     <a
                       href={`tel:${contact.phone}`}
-                      className="inline-flex items-center gap-1.5 text-green-700 hover:underline dark:text-green-300"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 text-green-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-300"
                     >
-                      <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{contact.phone}</span>
                     </a>
                   ) : null}
@@ -452,9 +452,12 @@ export function ClientContactsTab({
 
 export function ClientProjectsTab({
   projects,
+  clientId,
 }: {
   projects: ClientHubData['projects'];
+  clientId?: string;
 }) {
+  const projectsHref = clientId ? `/projects?client=${encodeURIComponent(clientId)}` : '/projects';
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
@@ -465,8 +468,8 @@ export function ClientProjectsTab({
           </p>
         </div>
         <Link
-          to="/projects"
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-foreground transition-colors hover:opacity-90"
+          to={projectsHref}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-foreground transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <span>All projects</span>
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -613,8 +616,8 @@ export function ClientInvoicesPaymentsTab({
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-h2 text-foreground">Invoices ({invoices.length})</h3>
           <Link
-            to="/finance"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-foreground transition-colors hover:opacity-90"
+            to="/finance?tab=invoices"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-foreground transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <span>Open Finance</span>
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -647,33 +650,33 @@ export function ClientInvoicesPaymentsTab({
                       <span>Issued {formatShortDate(inv.issue_date)}</span>
                       <span>Due {formatShortDate(inv.due_date)}</span>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 border-t border-border pt-2.5 text-[12px]">
-                      <div>
+                    <div className="grid grid-cols-1 gap-2 border-t border-border pt-2.5 text-[12px] sm:grid-cols-3">
+                      <div className="flex items-baseline justify-between sm:block">
                         <span className="text-faint">Total</span>
                         <Money
                           amount={inv.total_amount}
                           currency={inv.currency}
                           decimals={2}
-                          className="mt-0.5 block font-semibold text-foreground"
+                          className="font-semibold text-foreground sm:mt-0.5 sm:block"
                         />
                       </div>
-                      <div>
+                      <div className="flex items-baseline justify-between sm:block">
                         <span className="text-faint">Allocated</span>
                         <Money
                           amount={balance?.allocatedAmount ?? '0.00'}
                           currency={inv.currency}
                           decimals={2}
-                          className="mt-0.5 block font-semibold text-green-700 dark:text-green-300"
+                          className="font-semibold text-green-700 dark:text-green-300 sm:mt-0.5 sm:block"
                         />
                       </div>
-                      <div className="text-right">
+                      <div className="flex items-baseline justify-between sm:block sm:text-right">
                         <span className="text-faint">Outstanding</span>
                         <Money
                           amount={balance?.outstandingAmount ?? '0.00'}
                           currency={inv.currency}
                           decimals={2}
                           alignRight
-                          className="mt-0.5 font-bold text-foreground"
+                          className="font-bold text-foreground sm:mt-0.5"
                         />
                       </div>
                     </div>

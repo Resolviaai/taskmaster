@@ -30,6 +30,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { IconTile } from '@/components/ui/icon-tile';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useDashboardDay } from '@/hooks/use-dashboard-day';
 import { useSession } from '@/hooks/use-session';
 import { compareDecimalStrings, normalizeSupabaseError, sumDecimalStrings } from '@/lib/api';
@@ -193,7 +194,7 @@ export function EditorsPage() {
   };
 
   return (
-    <div className="space-y-5 pb-16 md:pb-8">
+    <div className="space-y-5">
       <PageHeader
         title="Editors"
         subtitle="Internal video editor roster and finance-linked payables."
@@ -202,7 +203,8 @@ export function EditorsPage() {
             <Button
               variant="secondary"
               onClick={() => openAddPayableForEditor(undefined)}
-              className="min-h-[44px]"
+              aria-label="New payable"
+              className="min-h-[44px] min-w-[44px] px-3 sm:px-4"
             >
               <Wallet className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">New payable</span>
@@ -228,8 +230,14 @@ export function EditorsPage() {
           <IconTile tint="green" size="sm">
             <Users className="h-4 w-4" aria-hidden="true" />
           </IconTile>
-          <div className="min-w-0">
-            <p className="text-stat text-foreground tabular-nums">{rosterCounts.active ?? 0}</p>
+          <div className="min-w-0 flex-1">
+            {editorsQuery.isLoading ? (
+              <Skeleton className="my-0.5 h-6 w-12" />
+            ) : editorsQuery.error ? (
+              <p className="text-meta text-pill-danger-text">Unable to load</p>
+            ) : (
+              <p className="text-stat text-foreground tabular-nums">{rosterCounts.active ?? 0}</p>
+            )}
             <p className="text-[12px] font-medium text-muted-foreground">Active editors</p>
           </div>
         </Card>
@@ -239,7 +247,9 @@ export function EditorsPage() {
             <CreditCard className="h-4 w-4" aria-hidden="true" />
           </IconTile>
           <div className="min-w-0 flex-1">
-            {payablesQuery.error ? (
+            {payablesQuery.isLoading ? (
+              <Skeleton className="my-0.5 h-6 w-24" />
+            ) : payablesQuery.error ? (
               <p className="text-meta text-pill-danger-text">Unable to load total</p>
             ) : outstandingTotalsByCurrency.length === 0 ? (
               <p className="text-stat text-foreground">
@@ -255,21 +265,23 @@ export function EditorsPage() {
               </div>
             )}
             <p className="text-[12px] font-medium text-muted-foreground">
-              Editor payments outstanding ({openPayablesCount})
+              {payablesQuery.isLoading || payablesQuery.error
+                ? 'Editor payments outstanding'
+                : `Editor payments outstanding (${openPayablesCount})`}
             </p>
           </div>
         </Card>
 
         <Card className="flex items-center justify-between gap-3 p-4">
           <div className="min-w-0">
-            <p className="text-[14px] font-semibold text-foreground">Finance Ledger</p>
+            <p className="text-[14px] font-semibold text-foreground">Finance ledger</p>
             <p className="text-[12px] text-muted-foreground">
               Payouts auto-sync to Expenses (paid)
             </p>
           </div>
           <Link
             to="/finance"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-accent px-3.5 text-[13px] font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-accent px-3.5 text-[13px] font-semibold text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span>Open</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -374,9 +386,9 @@ export function EditorsPage() {
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="truncate text-[16px] font-bold text-foreground">
+                            <h2 className="truncate text-[16px] font-bold text-foreground">
                               {ed.name}
-                            </h3>
+                            </h2>
                             <StatusBadge domain="editor" status={ed.status} />
                           </div>
                           <p className="mt-0.5 truncate text-meta text-muted-foreground">
@@ -562,9 +574,9 @@ export function EditorsPage() {
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-[15px] font-bold text-foreground">
+                            <h2 className="text-[15px] font-bold text-foreground">
                               {payable.editorName}
-                            </h3>
+                            </h2>
                             <StatusBadge domain="editor_payable" status={payable.status} />
                           </div>
                           <p className="text-body text-foreground">
@@ -666,6 +678,11 @@ export function EditorsPage() {
         preselectedEditorId={payablePreselectEditorId}
         editors={editors}
         projects={projectsQuery.data ?? []}
+        onAddEditor={() => {
+          setPayableModalOpen(false);
+          setEditingEditor(null);
+          setEditorModalOpen(true);
+        }}
       />
 
       <RecordPayoutModal

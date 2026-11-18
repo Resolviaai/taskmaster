@@ -260,7 +260,7 @@ export function ResourceFormModal({
                     aria-pressed={selected}
                     onClick={() => toggleId('category_ids', cat.id)}
                     className={cn(
-                      'inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors',
+                      'inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       selected
                         ? 'bg-lime-300 text-green-900 dark:bg-lime-300/20 dark:text-lime-300'
                         : 'bg-secondary text-muted-foreground hover:text-foreground',
@@ -316,7 +316,7 @@ export function ResourceFormModal({
                     aria-pressed={selected}
                     onClick={() => toggleId('collection_ids', col.id)}
                     className={cn(
-                      'inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors',
+                      'inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       selected
                         ? 'bg-accent text-accent-foreground ring-1 ring-green-500'
                         : 'bg-secondary text-muted-foreground hover:text-foreground',

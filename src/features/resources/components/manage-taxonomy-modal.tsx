@@ -153,7 +153,7 @@ export function ManageTaxonomyModal({
                           setPendingDelete({ kind: 'collection', id: col.id, name: col.name })
                         }
                         aria-label={`Delete collection ${col.name}`}
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-pill-danger/60 hover:text-red-600"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-pill-danger/60 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-pill-danger-text"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -209,7 +209,7 @@ export function ManageTaxonomyModal({
                           setPendingDelete({ kind: 'category', id: cat.id, name: cat.name })
                         }
                         aria-label={`Delete category ${cat.name}`}
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-pill-danger/60 hover:text-red-600"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-pill-danger/60 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-pill-danger-text"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>

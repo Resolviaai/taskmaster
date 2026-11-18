@@ -15,6 +15,8 @@ export interface EmptyStateProps {
   onAction?: () => void;
   /** Optional custom action node (overrides actionLabel/onAction). */
   action?: React.ReactNode;
+  /** Heading element level (defaults to h2 to avoid h1 → h3 skips). */
+  headingLevel?: 'h2' | 'h3';
   compact?: boolean;
   className?: string;
 }
@@ -31,9 +33,11 @@ export function EmptyState({
   actionLabel,
   onAction,
   action,
+  headingLevel = 'h2',
   compact = false,
   className,
 }: EmptyStateProps) {
+  const Heading = headingLevel;
   return (
     <div
       className={cn(
@@ -45,7 +49,7 @@ export function EmptyState({
       <IconTile tint={iconTint} size="md" className="mb-3">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </IconTile>
-      <h3 className="text-body font-semibold text-foreground">{title}</h3>
+      <Heading className="text-body font-semibold text-foreground">{title}</Heading>
       {description ? (
         <p className="mt-1 max-w-sm text-meta text-muted-foreground">{description}</p>
       ) : null}

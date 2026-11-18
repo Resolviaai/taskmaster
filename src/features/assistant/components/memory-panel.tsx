@@ -75,6 +75,11 @@ export function WorkspaceMemoryPanel({
   onUpdate,
   onToggleActive,
 }: WorkspaceMemoryPanelProps) {
+  const idPrefix = React.useId();
+  const contentInputId = `${idPrefix}-content`;
+  const categorySelectId = `${idPrefix}-category`;
+  const sourceInputId = `${idPrefix}-source`;
+
   const [filter, setFilter] = React.useState<MemoryFilter>('active');
   const [addModalOpen, setAddModalOpen] = React.useState(false);
   const [newContent, setNewContent] = React.useState('');
@@ -345,10 +350,14 @@ export function WorkspaceMemoryPanel({
       >
         <form id="add-ai-memory-form" onSubmit={handleCreateSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-[13px] font-semibold text-foreground">
+            <label
+              htmlFor={contentInputId}
+              className="mb-1.5 block text-[13px] font-semibold text-foreground"
+            >
               Workspace fact or operating rule
             </label>
             <textarea
+              id={contentInputId}
               value={newContent}
               onChange={(e) => {
                 setNewContent(e.target.value);
@@ -368,10 +377,14 @@ export function WorkspaceMemoryPanel({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-[13px] font-semibold text-foreground">
+              <label
+                htmlFor={categorySelectId}
+                className="mb-1.5 block text-[13px] font-semibold text-foreground"
+              >
                 Category
               </label>
               <select
+                id={categorySelectId}
                 value={newType}
                 onChange={(e) => setNewType(e.target.value as AiMemoryType)}
                 className={SELECT_CLASS}
@@ -385,10 +398,14 @@ export function WorkspaceMemoryPanel({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[13px] font-semibold text-foreground">
+              <label
+                htmlFor={sourceInputId}
+                className="mb-1.5 block text-[13px] font-semibold text-foreground"
+              >
                 Source <span className="font-normal text-muted-foreground">(optional)</span>
               </label>
               <Input
+                id={sourceInputId}
                 value={newSource}
                 onChange={(e) => setNewSource(e.target.value)}
                 placeholder="e.g. Founder agreement"

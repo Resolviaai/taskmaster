@@ -120,7 +120,7 @@ export function RecordPayoutModal({
       open={Boolean(payable)}
       onClose={onClose}
       title={`Record payout — ${payable.editorName}`}
-      description="Creates a completed editor_payment in Finance, allocates it to this payable, and updates the account balance."
+      description="Creates a completed Editor Payment in Finance, allocates it to this payable, and updates the account balance."
       size="md"
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -154,21 +154,21 @@ export function RecordPayoutModal({
         ) : null}
 
         {/* Payable summary */}
-        <div className="grid grid-cols-3 gap-2 rounded-md bg-secondary p-3.5">
+        <div className="grid grid-cols-1 gap-2 rounded-md bg-secondary p-3.5 sm:grid-cols-3">
           <div>
-            <p className="text-[11px] font-semibold text-muted-foreground">Total owed</p>
+            <p className="text-[12px] font-semibold text-muted-foreground">Total owed</p>
             <p className="mt-0.5 text-[15px] font-bold text-foreground">
               <Money amount={payable.amount} currency={payable.currency} />
             </p>
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-muted-foreground">Paid so far</p>
-            <p className="mt-0.5 text-[15px] font-bold text-green-600 dark:text-green-300">
+            <p className="text-[12px] font-semibold text-muted-foreground">Paid so far</p>
+            <p className="mt-0.5 text-[15px] font-bold text-green-700 dark:text-green-300">
               <Money amount={payable.paidAmount} currency={payable.currency} />
             </p>
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-muted-foreground">Remaining</p>
+            <p className="text-[12px] font-semibold text-muted-foreground">Remaining</p>
             <p className="mt-0.5 text-[15px] font-bold text-foreground">
               <Money amount={payable.remainingAmount} currency={payable.currency} />
             </p>

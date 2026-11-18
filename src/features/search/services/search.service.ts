@@ -51,6 +51,8 @@ export interface GlobalRemoteSearchResults {
   resources: CommandPaletteItem[];
   knowledge: CommandPaletteItem[];
   vault: CommandPaletteItem[];
+  failedSections?: string[];
+  totalSections?: number;
 }
 
 /* ========================================================================== */
@@ -163,6 +165,8 @@ const EMPTY_REMOTE_RESULTS: GlobalRemoteSearchResults = {
   resources: [],
   knowledge: [],
   vault: [],
+  failedSections: [],
+  totalSections: 6,
 };
 
 /**
@@ -224,75 +228,92 @@ export async function runGlobalSearch(
         .limit(5),
     ]);
 
-  const tasks: CommandPaletteItem[] =
-    tasksRes.status === 'fulfilled' && !tasksRes.value.error
-      ? (tasksRes.value.data ?? []).map((row) => ({
-          id: `task-${row.id}`,
-          kind: 'task',
-          title: row.title,
-          subtitle: `Priority: ${row.priority}`,
-          path: `/tasks?task=${row.id}`,
-          statusDomain: 'task',
-          statusValue: row.status,
-        }))
-      : [];
+  const failedSections: string[] = [];
 
-  const clients: CommandPaletteItem[] =
-    clientsRes.status === 'fulfilled' && !clientsRes.value.error
-      ? (clientsRes.value.data ?? []).map((row) => ({
-          id: `client-${row.id}`,
-          kind: 'client',
-          title: row.name,
-          subtitle: row.company_name ?? 'Client CRM',
-          path: `/clients/${row.id}`,
-          statusDomain: 'client',
-          statusValue: row.status,
-        }))
-      : [];
+  const tasksOk = tasksRes.status === 'fulfilled' && !tasksRes.value.error;
+  if (!tasksOk) failedSections.push('Tasks');
+  const tasks: CommandPaletteItem[] = tasksOk
+    ? (tasksRes.value.data ?? []).map((row) => ({
+        id: `task-${row.id}`,
+        kind: 'task',
+        title: row.title,
+        subtitle: `Priority: ${row.priority}`,
+        path: `/tasks?task=${row.id}`,
+        statusDomain: 'task',
+        statusValue: row.status,
+      }))
+    : [];
 
-  const projects: CommandPaletteItem[] =
-    projectsRes.status === 'fulfilled' && !projectsRes.value.error
-      ? (projectsRes.value.data ?? []).map((row) => ({
-          id: `project-${row.id}`,
-          kind: 'project',
-          title: row.name,
-          subtitle: 'Project',
-          path: `/projects/${row.id}`,
-          statusDomain: 'project',
-          statusValue: row.status,
-        }))
-      : [];
+  const clientsOk = clientsRes.status === 'fulfilled' && !clientsRes.value.error;
+  if (!clientsOk) failedSections.push('Clients');
+  const clients: CommandPaletteItem[] = clientsOk
+    ? (clientsRes.value.data ?? []).map((row) => ({
+        id: `client-${row.id}`,
+        kind: 'client',
+        title: row.name,
+        subtitle: row.company_name ?? 'Client CRM',
+        path: `/clients/${row.id}`,
+        statusDomain: 'client',
+        statusValue: row.status,
+      }))
+    : [];
 
-  const resources: CommandPaletteItem[] =
-    resourcesRes.status === 'fulfilled' && !resourcesRes.value.error
-      ? (resourcesRes.value.data ?? []).map((row) => ({
-          id: `resource-${row.id}`,
-          kind: 'resource',
-          title: row.title,
-          subtitle: row.url ?? 'Saved resource',
-          path: '/resources',
-          statusDomain: 'resource_type',
-          statusValue: row.resource_type,
-        }))
-      : [];
+  const projectsOk = projectsRes.status === 'fulfilled' && !projectsRes.value.error;
+  if (!projectsOk) failedSections.push('Projects');
+  const projects: CommandPaletteItem[] = projectsOk
+    ? (projectsRes.value.data ?? []).map((row) => ({
+        id: `project-${row.id}`,
+        kind: 'project',
+        title: row.name,
+        subtitle: 'Project',
+        path: `/projects/${row.id}`,
+        statusDomain: 'project',
+        statusValue: row.status,
+      }))
+    : [];
 
-  const knowledge: CommandPaletteItem[] =
-    knowledgeRes.status === 'fulfilled' && !knowledgeRes.value.error
-      ? (knowledgeRes.value.data ?? []).map((row) => ({
-          id: `knowledge-${row.id}`,
-          kind: 'knowledge',
-          title: row.title,
-          subtitle: 'Knowledge / SOP',
-          path: `/knowledge/${row.id}`,
-          statusDomain: 'knowledge_document',
-          statusValue: row.status,
-        }))
-      : [];
+  const resourcesOk = resourcesRes.status === 'fulfilled' && !resourcesRes.value.error;
+  if (!resourcesOk) failedSections.push('Resources');
+  const resources: CommandPaletteItem[] = resourcesOk
+    ? (resourcesRes.value.data ?? []).map((row) => ({
+        id: `resource-${row.id}`,
+        kind: 'resource',
+        title: row.title,
+        subtitle: row.url ?? 'Saved resource',
+        path: '/resources',
+        statusDomain: 'resource_type',
+        statusValue: row.resource_type,
+      }))
+    : [];
 
-  const vault: CommandPaletteItem[] =
-    vaultRes.status === 'fulfilled' && !vaultRes.value.error
-      ? (vaultRes.value.data ?? []).map((row) => toVaultCommandItem(row))
-      : [];
+  const knowledgeOk = knowledgeRes.status === 'fulfilled' && !knowledgeRes.value.error;
+  if (!knowledgeOk) failedSections.push('Knowledge');
+  const knowledge: CommandPaletteItem[] = knowledgeOk
+    ? (knowledgeRes.value.data ?? []).map((row) => ({
+        id: `knowledge-${row.id}`,
+        kind: 'knowledge',
+        title: row.title,
+        subtitle: 'Knowledge / SOP',
+        path: `/knowledge/${row.id}`,
+        statusDomain: 'knowledge_document',
+        statusValue: row.status,
+      }))
+    : [];
 
-  return { tasks, clients, projects, resources, knowledge, vault };
+  const vaultOk = vaultRes.status === 'fulfilled' && !vaultRes.value.error;
+  if (!vaultOk) failedSections.push('Vault');
+  const vault: CommandPaletteItem[] = vaultOk
+    ? (vaultRes.value.data ?? []).map((row) => toVaultCommandItem(row))
+    : [];
+
+  return {
+    tasks,
+    clients,
+    projects,
+    resources,
+    knowledge,
+    vault,
+    failedSections,
+    totalSections: 6,
+  };
 }

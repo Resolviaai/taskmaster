@@ -82,14 +82,14 @@ export function SharedItemCard({
               <button
                 type="button"
                 onClick={() => onViewDetail(item)}
-                className="block max-w-full truncate text-left text-[15px] font-bold leading-snug text-foreground hover:text-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-green-300"
+                className="flex min-h-[44px] max-w-full items-center truncate rounded-sm text-left text-[15px] font-bold leading-snug text-foreground hover:text-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-green-300"
               >
-                {item.title}
+                <span className="truncate">{item.title}</span>
               </button>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-muted-foreground">
                 <Link
                   to={`/clients/${item.client_id}`}
-                  className="truncate font-medium text-muted-foreground hover:text-foreground hover:underline"
+                  className="inline-flex min-h-[44px] items-center truncate rounded-sm font-medium text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {clientName}
                 </Link>

@@ -123,7 +123,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               role="region"
               aria-label="Notifications"
               aria-live="polite"
-              className="pointer-events-none fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md flex-col gap-2 md:bottom-6"
+              className="pointer-events-none fixed inset-x-4 bottom-[calc(9.25rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md flex-col gap-2 md:bottom-6 md:left-[260px]"
             >
               {toasts.map((item) => (
                 <ToastCard key={item.id} item={item} onDismiss={dismiss} />
@@ -144,10 +144,10 @@ function ToastCard({
   onDismiss: (id: string) => void;
 }) {
   const iconConfig: Record<ToastVariant, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
-    success: { icon: CheckCircle2, color: 'text-green-500 dark:text-green-300' },
-    error: { icon: AlertCircle, color: 'text-red-600 dark:text-pill-danger-text' },
-    warning: { icon: AlertTriangle, color: 'text-amber-600 dark:text-pill-warn-text' },
-    info: { icon: Info, color: 'text-teal-600 dark:text-pill-info-text' },
+    success: { icon: CheckCircle2, color: 'text-green-700 dark:text-green-300' },
+    error: { icon: AlertCircle, color: 'text-pill-danger-text' },
+    warning: { icon: AlertTriangle, color: 'text-pill-warn-text' },
+    info: { icon: Info, color: 'text-pill-info-text' },
   };
   const { icon: Icon, color } = iconConfig[item.variant];
 

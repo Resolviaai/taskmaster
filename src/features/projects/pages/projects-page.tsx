@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Building2, FolderKanban, Plus } from 'lucide-react';
+import { Building2, ChevronDown, FolderKanban, Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
 import {
@@ -275,7 +275,7 @@ export function ProjectsPage() {
             aria-label="Filter by client"
             value={clientFilter}
             onChange={(e) => setClientFilter(e.target.value)}
-            className="h-11 w-full appearance-none rounded-full border border-input bg-card pl-10 pr-8 text-[13px] font-medium text-foreground shadow-card transition-colors duration-150 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
+            className="h-11 w-full appearance-none rounded-full border border-input bg-card pl-10 pr-9 text-[13px] font-medium text-foreground shadow-card transition-colors duration-150 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
           >
             <option value="all">All clients</option>
             <option value="internal">Internal (no client)</option>
@@ -285,6 +285,10 @@ export function ProjectsPage() {
               </option>
             ))}
           </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-3 h-4 w-4 text-faint"
+            aria-hidden="true"
+          />
         </div>
       </div>
 

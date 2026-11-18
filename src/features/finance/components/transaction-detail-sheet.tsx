@@ -4,7 +4,12 @@ import { CheckCircle2, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
 import { ConfirmDialog, ModalSheet, Money, StatusBadge, useToast } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { normalizeSupabaseError } from '@/lib/api';
-import { PAYMENT_TYPE_META, type PaymentType } from '@/schemas/enums';
+import {
+  PAYMENT_STATUS_META,
+  PAYMENT_TYPE_META,
+  type PaymentStatus,
+  type PaymentType,
+} from '@/schemas/enums';
 import { getPaymentSignPresentation } from '@/schemas/finance.schema';
 import type {
   FinanceFounderOption,
@@ -43,11 +48,13 @@ export function TransactionDetailSheet({
   const transitionMutation = useTransitionPendingPayment(organizationId);
 
   const [reverseOpen, setReverseOpen] = React.useState(false);
+  const [failConfirmOpen, setFailConfirmOpen] = React.useState(false);
   const [reason, setReason] = React.useState('');
 
   React.useEffect(() => {
     if (!payment) {
       setReverseOpen(false);
+      setFailConfirmOpen(false);
       setReason('');
     }
   }, [payment]);
@@ -134,7 +141,7 @@ export function TransactionDetailSheet({
                 <Button
                   variant="secondary"
                   disabled={transitionMutation.isPending}
-                  onClick={() => void handleTransition('failed')}
+                  onClick={() => setFailConfirmOpen(true)}
                   className="min-h-[44px] text-pill-danger-text"
                 >
                   <XCircle className="h-4 w-4" aria-hidden="true" />
@@ -152,7 +159,8 @@ export function TransactionDetailSheet({
               </Button>
             ) : (
               <span className="text-caption text-muted-foreground">
-                Audit-locked ({payment.status})
+                Audit-locked (
+                {PAYMENT_STATUS_META[payment.status as PaymentStatus]?.label ?? payment.status})
               </span>
             )}
 
@@ -276,6 +284,22 @@ export function TransactionDetailSheet({
           </p>
         </div>
       </ConfirmDialog>
+
+      <ConfirmDialog
+        open={failConfirmOpen}
+        onClose={() => {
+          if (!transitionMutation.isPending) setFailConfirmOpen(false);
+        }}
+        onConfirm={async () => {
+          setFailConfirmOpen(false);
+          await handleTransition('failed');
+        }}
+        title="Mark this pending payment as failed?"
+        description="Failed payments are permanently audit-locked and excluded from cash balance and monthly totals. Record a new payment if it succeeds later."
+        confirmLabel="Mark failed"
+        tone="destructive"
+        isLoading={transitionMutation.isPending}
+      />
     </>
   );
 }

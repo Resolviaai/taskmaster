@@ -1,5 +1,5 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Moon, Plus, Sun } from 'lucide-react';
+import { LogOut, Moon, Plus, Search, Sun } from 'lucide-react';
 import { useUiStore } from '@/stores/ui-store';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -99,7 +99,12 @@ export function QuickAddFab() {
   );
 }
 
-export function MoreSheet() {
+export interface MoreSheetProps {
+  /** Opens the global CommandPalette search from mobile. */
+  onOpenSearch?: () => void;
+}
+
+export function MoreSheet({ onOpenSearch }: MoreSheetProps = {}) {
   const { pathname } = useLocation();
   const moreOpen = useUiStore((state) => state.moreOpen);
   const closeMore = useUiStore((state) => state.closeMore);
@@ -134,6 +139,19 @@ export function MoreSheet() {
       }
     >
       <div className="space-y-5">
+        {onOpenSearch ? (
+          <button
+            type="button"
+            onClick={() => {
+              closeMore();
+              onOpenSearch();
+            }}
+            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-full border border-input bg-secondary px-4 text-left text-body text-muted-foreground transition-colors duration-150 ease-brand hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Search className="h-4 w-4 shrink-0 text-faint" aria-hidden="true" />
+            <span>Search workspace</span>
+          </button>
+        ) : null}
         {MORE_SHEET_GROUPS.map((group) => (
           <section key={group.label}>
             <p className="mb-2 text-caption text-faint">{group.label}</p>

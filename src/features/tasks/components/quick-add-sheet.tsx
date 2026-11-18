@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 import {
   AI_PRIORITY_LEVEL_META,
   TASK_PRIORITIES,
-  TASK_PRIORITY_META,
   TASK_TYPES,
   TASK_TYPE_META,
   type TaskPriority,
@@ -233,7 +232,7 @@ export function QuickAddSheet({
         </div>
       }
     >
-      <form id="quick-add-task-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+      <form id="quick-add-task-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-4 pb-6">
         {errorMsg ? (
           <div
             role="alert"
@@ -283,7 +282,6 @@ export function QuickAddSheet({
                   )}
                 >
                   <PriorityPill priority={level} />
-                  <span className="sr-only">{TASK_PRIORITY_META[level].label}</span>
                 </button>
               );
             })}
@@ -293,18 +291,20 @@ export function QuickAddSheet({
         {/* Due date & quick presets */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="quick-task-due" className="mb-1.5 flex items-center justify-between text-[13px] font-semibold text-foreground">
-              <span>Due date & time</span>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label htmlFor="quick-task-due" className="text-[13px] font-semibold text-foreground">
+                Due date &amp; time
+              </label>
               {dueLocal ? (
                 <button
                   type="button"
                   onClick={() => setDueLocal('')}
-                  className="text-[12px] font-medium text-muted-foreground hover:text-foreground"
+                  className="inline-flex min-h-[44px] items-center rounded-xs px-2 text-[12px] font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Clear
                 </button>
               ) : null}
-            </label>
+            </div>
             <Input
               id="quick-task-due"
               type="datetime-local"
@@ -315,7 +315,7 @@ export function QuickAddSheet({
               <button
                 type="button"
                 onClick={() => setDueLocal(buildPresetDatetime(0, 18, 0))}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-secondary px-3 text-[12px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-secondary px-3.5 text-[12px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                 Today 6 PM
@@ -323,7 +323,7 @@ export function QuickAddSheet({
               <button
                 type="button"
                 onClick={() => setDueLocal(buildPresetDatetime(1, 11, 0))}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-secondary px-3 text-[12px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-secondary px-3.5 text-[12px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                 Tomorrow 11 AM
@@ -351,7 +351,7 @@ export function QuickAddSheet({
                   key={mins}
                   type="button"
                   onClick={() => setEstimatedMinutes(String(mins))}
-                  className="inline-flex min-h-[32px] items-center rounded-full bg-secondary px-3 text-[12px] font-medium text-foreground tabular-nums hover:bg-accent hover:text-accent-foreground"
+                  className="inline-flex min-h-[44px] items-center rounded-full bg-secondary px-3.5 text-[12px] font-medium text-foreground tabular-nums hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {mins < 60 ? `${mins}m` : `${mins / 60}h`}
                 </button>

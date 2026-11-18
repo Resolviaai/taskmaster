@@ -111,7 +111,7 @@ export function MoneyGoalsPage() {
   };
 
   return (
-    <div className="space-y-5 pb-16 md:pb-8">
+    <div className="space-y-5">
       <PageHeader
         title="Money Goals"
         subtitle="Revenue, savings, and reserve targets tracked via verified contributions."
@@ -189,14 +189,18 @@ export function MoneyGoalsPage() {
           icon={Target}
           iconTint="green"
           title={
-            statusFilter !== 'all' || typeFilter !== 'all'
-              ? 'No matching money goals'
-              : 'No money goals set yet'
+            allGoals.length === 0
+              ? 'No money goals set yet'
+              : statusFilter !== 'all' || typeFilter !== 'all'
+                ? 'No matching money goals'
+                : 'No money goals set yet'
           }
           description={
-            statusFilter !== 'all' || typeFilter !== 'all'
-              ? 'Switch status or type filters to view other goals.'
-              : 'Set your first revenue, savings, or company reserve goal and track contributions toward it.'
+            allGoals.length === 0
+              ? 'Set your first revenue, savings, or company reserve goal and track contributions toward it.'
+              : statusFilter !== 'all' || typeFilter !== 'all'
+                ? 'Switch status or type filters to view other goals.'
+                : 'Set your first revenue, savings, or company reserve goal and track contributions toward it.'
           }
           actionLabel="Create money goal"
           onAction={openCreateModal}
@@ -233,7 +237,7 @@ export function MoneyGoalsPage() {
                   </div>
                 </div>
 
-                <span className="shrink-0 text-[18px] font-extrabold text-green-600 tabular-nums dark:text-green-300">
+                <span className="shrink-0 text-[18px] font-extrabold text-green-700 tabular-nums dark:text-green-300">
                   {goal.progressPercent}%
                 </span>
               </div>
@@ -298,8 +302,8 @@ export function MoneyGoalsPage() {
               ) : null}
 
               {/* Card footer actions */}
-              <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
-                <span className="text-[12px] text-faint tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                <span className="min-w-0 truncate text-[12px] text-faint tabular-nums">
                   {goal.contributions.length}{' '}
                   {goal.contributions.length === 1 ? 'contribution' : 'contributions'}
                   {goal.ownerName ? ` · ${goal.ownerName}` : ''}
@@ -334,6 +338,7 @@ export function MoneyGoalsPage() {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         organizationId={orgId}
+        organizationName={organization?.name}
         defaultCurrency={defaultCurrency}
         todayKey={todayKey}
         editingGoal={editingGoal}
@@ -345,6 +350,7 @@ export function MoneyGoalsPage() {
         goal={selectedGoal}
         onClose={() => setSelectedGoalId(null)}
         organizationId={orgId}
+        organizationName={organization?.name}
         userId={userId}
         todayKey={todayKey}
         linkablePayments={linkablePaymentsQuery.data ?? []}

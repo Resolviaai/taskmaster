@@ -165,7 +165,7 @@ export function FoundersTab({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-h2 text-foreground">
-            Founder Ledger{' '}
+            Founder ledger{' '}
             {transactions ? (
               <span className="font-medium text-faint">({transactions.length})</span>
             ) : null}
@@ -194,13 +194,13 @@ export function FoundersTab({
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3">
                 <div>
-                  <p className="text-[11px] font-semibold text-muted-foreground">Contributions</p>
-                  <p className="mt-0.5 text-stat text-green-600 dark:text-green-300">
+                  <p className="text-[12px] font-semibold text-muted-foreground">Contributions</p>
+                  <p className="mt-0.5 text-stat text-green-700 dark:text-green-300">
                     <Money amount={contributions} currency={defaultCurrency} />
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-muted-foreground">
+                  <p className="text-[12px] font-semibold text-muted-foreground">
                     Withdrawals / Salary
                   </p>
                   <p className="mt-0.5 text-stat text-foreground">

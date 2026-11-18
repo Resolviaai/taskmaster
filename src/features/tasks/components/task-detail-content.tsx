@@ -201,6 +201,12 @@ export function TaskDetailContent({
   const [selectedDepTaskId, setSelectedDepTaskId] = React.useState('');
   const [newComment, setNewComment] = React.useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+  const [checklistToDelete, setChecklistToDelete] = React.useState<{
+    id: string;
+    title: string;
+    itemCount: number;
+  } | null>(null);
+  const [commentToDelete, setCommentToDelete] = React.useState<{ id: string } | null>(null);
 
   React.useEffect(() => {
     setTitle(task.title);
@@ -800,6 +806,8 @@ export function TaskDetailContent({
                     >
                       <button
                         type="button"
+                        role="checkbox"
+                        aria-checked={subDone}
                         disabled={isOffline}
                         onClick={() =>
                           toggleCompleteMutation.mutate({
@@ -809,14 +817,14 @@ export function TaskDetailContent({
                             parentTaskId: task.id,
                           })
                         }
-                        className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-left"
+                        className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-xs text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span
                           className={cn(
                             'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2',
                             subDone
                               ? 'border-green-600 bg-green-600 text-white'
-                              : 'border-muted-foreground/50',
+                              : 'border-muted-foreground/75',
                           )}
                         >
                           {subDone ? <Check className="h-3 w-3 stroke-[2.5]" aria-hidden="true" /> : null}
@@ -844,6 +852,7 @@ export function TaskDetailContent({
                 value={newSubtaskTitle}
                 onChange={(e) => setNewSubtaskTitle(e.target.value)}
                 placeholder="Add a subtask…"
+                aria-label="New subtask title"
                 disabled={isOffline || createSubtaskMutation.isPending}
                 className="h-11"
               />
@@ -884,6 +893,7 @@ export function TaskDetailContent({
                   value={newChecklistTitle}
                   onChange={(e) => setNewChecklistTitle(e.target.value)}
                   placeholder="Checklist title (e.g. Delivery QA)"
+                  aria-label="New checklist title"
                   className="h-11"
                   autoFocus
                 />
@@ -918,10 +928,16 @@ export function TaskDetailContent({
                           type="button"
                           aria-label={`Delete checklist ${cl.title}`}
                           disabled={isOffline}
-                          onClick={() => checklistMuts.removeChecklist.mutate(cl.id)}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-red-600"
+                          onClick={() =>
+                            setChecklistToDelete({
+                              id: cl.id,
+                              title: cl.title,
+                              itemCount: cl.items.length,
+                            })
+                          }
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-pill-danger-text"
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
 
@@ -931,6 +947,8 @@ export function TaskDetailContent({
                             <li key={clItem.id} className="flex items-center justify-between gap-2">
                               <button
                                 type="button"
+                                role="checkbox"
+                                aria-checked={clItem.is_completed}
                                 disabled={isOffline}
                                 onClick={() =>
                                   checklistMuts.toggleItem.mutate({
@@ -938,14 +956,14 @@ export function TaskDetailContent({
                                     isCompleted: !clItem.is_completed,
                                   })
                                 }
-                                className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-left"
+                                className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-xs text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 <span
                                   className={cn(
                                     'flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border',
                                     clItem.is_completed
                                       ? 'border-green-600 bg-green-600 text-white'
-                                      : 'border-muted-foreground/60 bg-card',
+                                      : 'border-muted-foreground/75 bg-card',
                                   )}
                                 >
                                   {clItem.is_completed ? (
@@ -966,9 +984,9 @@ export function TaskDetailContent({
                                 aria-label={`Remove ${clItem.title}`}
                                 disabled={isOffline}
                                 onClick={() => checklistMuts.removeItem.mutate(clItem.id)}
-                                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-faint hover:text-foreground"
+                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-faint hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
-                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                <X className="h-4 w-4" aria-hidden="true" />
                               </button>
                             </li>
                           ))}
@@ -988,14 +1006,15 @@ export function TaskDetailContent({
                             }))
                           }
                           placeholder="Add checklist item…"
+                          aria-label={`Add item to ${cl.title}`}
                           disabled={isOffline}
-                          className="h-10 text-[13px]"
+                          className="h-11 text-[13px]"
                         />
                         <Button
                           type="submit"
                           variant="secondary"
                           size="sm"
-                          className="min-h-[40px] shrink-0"
+                          className="min-h-[44px] shrink-0"
                           disabled={
                             isOffline || !(newItemByChecklist[cl.id] ?? '').trim()
                           }
@@ -1026,12 +1045,12 @@ export function TaskDetailContent({
                   return (
                     <li
                       key={dep.id}
-                      className="flex items-center justify-between gap-2 rounded-sm bg-secondary/50 px-3 py-2"
+                      className="flex items-center justify-between gap-2 rounded-sm bg-secondary/50 px-3 py-1"
                     >
                       <button
                         type="button"
                         onClick={() => target && onSelectOtherTask?.(target.id)}
-                        className="min-w-0 flex-1 text-left"
+                        className="inline-flex min-h-[44px] min-w-0 flex-1 items-center rounded-xs text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <p className="truncate text-[13px] font-semibold text-foreground">
                           {target?.title ?? 'Linked task'}
@@ -1044,7 +1063,7 @@ export function TaskDetailContent({
                           aria-label="Remove blocking dependency"
                           disabled={isOffline}
                           onClick={() => depMuts.removeDependency.mutate(dep.id)}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-faint hover:bg-secondary hover:text-red-600"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-full text-faint hover:bg-secondary hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-pill-danger-text"
                         >
                           <X className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -1107,7 +1126,7 @@ export function TaskDetailContent({
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-foreground">{author}</span>
                         <div className="flex items-center gap-1">
-                          <span className="text-[11px] text-faint">
+                          <span className="text-[12px] text-faint">
                             {formatRelativeTimestamp(comment.created_at, boundaries.timeZone)}
                           </span>
                           {isOwn ? (
@@ -1115,10 +1134,10 @@ export function TaskDetailContent({
                               type="button"
                               aria-label="Delete comment"
                               disabled={isOffline}
-                              onClick={() => commentMuts.removeComment.mutate(comment.id)}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-faint hover:text-red-600"
+                              onClick={() => setCommentToDelete({ id: comment.id })}
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-faint hover:bg-secondary hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-pill-danger-text"
                             >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
                             </button>
                           ) : null}
                         </div>
@@ -1139,6 +1158,7 @@ export function TaskDetailContent({
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder="Write a comment…"
+                aria-label="Write a comment"
                 disabled={isOffline || commentMuts.addComment.isPending}
                 className="h-11"
               />
@@ -1169,7 +1189,7 @@ export function TaskDetailContent({
                     className="flex items-start justify-between gap-3 text-[12px] text-muted-foreground"
                   >
                     <span>{formatActivityMessage(event, founderNameById)}</span>
-                    <span className="shrink-0 text-[11px] text-faint tabular-nums">
+                    <span className="shrink-0 text-[12px] text-faint tabular-nums">
                       {formatRelativeTimestamp(event.created_at, boundaries.timeZone)}
                     </span>
                   </li>
@@ -1196,6 +1216,42 @@ export function TaskDetailContent({
         confirmLabel="Delete task"
         tone="destructive"
         isLoading={deleteMutation.isPending}
+      />
+
+      {/* Confirmed checklist delete dialog */}
+      <ConfirmDialog
+        open={Boolean(checklistToDelete)}
+        onClose={() => setChecklistToDelete(null)}
+        onConfirm={async () => {
+          if (!checklistToDelete) return;
+          await checklistMuts.removeChecklist.mutateAsync(checklistToDelete.id);
+          setChecklistToDelete(null);
+        }}
+        title={checklistToDelete ? `Delete checklist “${checklistToDelete.title}”?` : 'Delete checklist?'}
+        description={
+          checklistToDelete && checklistToDelete.itemCount > 0
+            ? `This will permanently remove this checklist and its ${checklistToDelete.itemCount} ${checklistToDelete.itemCount === 1 ? 'item' : 'items'}.`
+            : 'This checklist will be permanently removed from this task.'
+        }
+        confirmLabel="Delete checklist"
+        tone="destructive"
+        isLoading={checklistMuts.removeChecklist.isPending}
+      />
+
+      {/* Confirmed comment delete dialog */}
+      <ConfirmDialog
+        open={Boolean(commentToDelete)}
+        onClose={() => setCommentToDelete(null)}
+        onConfirm={async () => {
+          if (!commentToDelete) return;
+          await commentMuts.removeComment.mutateAsync(commentToDelete.id);
+          setCommentToDelete(null);
+        }}
+        title="Delete this comment?"
+        description="This comment will be removed from the task discussion."
+        confirmLabel="Delete comment"
+        tone="destructive"
+        isLoading={commentMuts.removeComment.isPending}
       />
     </div>
   );

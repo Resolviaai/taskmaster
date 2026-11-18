@@ -290,6 +290,13 @@ async function applyAccountBalanceDeltaFallback(params: {
 /* 1. Monthly Overview & Summary Reads                                        */
 /* ========================================================================== */
 
+/**
+ * Caches whether Migration 0005's `get_finance_month_overview` RPC is present in
+ * the connected Supabase project so missing-RPC 404s aren't re-fired on every
+ * render or month switch.
+ */
+let supportsFinance0005Rpc: boolean | null = null;
+
 export async function getFinanceMonthOverview(params: {
   organizationId: string;
   monthKey: string;
@@ -306,10 +313,12 @@ export async function getFinanceMonthOverview(params: {
   // so we always have daily cumulative income points and multi-currency breakdowns.
   const [rpcRes, monthPaymentsRes, accountsRes, openInvoicesRes, openPayablesRes] =
     await Promise.all([
-      supabase.rpc('get_finance_month_overview', {
-        p_organization_id: organizationId,
-        p_month_start: window.monthStart,
-      }),
+      supportsFinance0005Rpc === false
+        ? Promise.resolve({ data: null, error: null })
+        : supabase.rpc('get_finance_month_overview', {
+            p_organization_id: organizationId,
+            p_month_start: window.monthStart,
+          }),
       supabase
         .from('payment_records')
         .select('id,payment_type,amount,currency,payment_date,status')
@@ -461,6 +470,7 @@ export async function getFinanceMonthOverview(params: {
 
   // Path A: Migration 0005 RPC succeeded
   if (!rpcRes.error && rpcRes.data && rpcRes.data[0]) {
+    supportsFinance0005Rpc = true;
     const row = rpcRes.data[0];
     return {
       monthKey: window.monthKey,
@@ -486,8 +496,11 @@ export async function getFinanceMonthOverview(params: {
   }
 
   // If the RPC failed for a non-schema reason (e.g. network / RLS), surface the error honestly!
-  if (rpcRes.error && !isMissingSchemaError(rpcRes.error)) {
-    throw normalizeSupabaseError(rpcRes.error);
+  if (rpcRes.error) {
+    if (!isMissingSchemaError(rpcRes.error)) {
+      throw normalizeSupabaseError(rpcRes.error);
+    }
+    supportsFinance0005Rpc = false;
   }
 
   // Path B: Graceful fallback when 0005 RPC is not yet pushed.

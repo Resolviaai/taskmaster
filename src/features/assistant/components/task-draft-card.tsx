@@ -56,6 +56,13 @@ export function TaskDraftCard({
   isConfirming,
   onConfirm,
 }: TaskDraftCardProps) {
+  const idPrefix = React.useId();
+  const titleId = `${idPrefix}-title`;
+  const priorityId = `${idPrefix}-priority`;
+  const categoryId = `${idPrefix}-category`;
+  const dueDateId = `${idPrefix}-due`;
+  const estimateId = `${idPrefix}-estimate`;
+
   const [editing, setEditing] = React.useState(false);
   const [title, setTitle] = React.useState(draft.title);
   const [priority, setPriority] = React.useState<TaskPriority>(draft.priority);
@@ -120,7 +127,7 @@ export function TaskDraftCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-green-700 dark:text-green-300" aria-hidden="true" />
-          <span className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="text-caption font-semibold text-muted-foreground">
             Proposed task · Not saved yet
           </span>
         </div>
@@ -135,8 +142,11 @@ export function TaskDraftCard({
       {editing ? (
         <div className="mt-3 space-y-3">
           <div>
-            <label className="mb-1 block text-caption text-muted-foreground">Task title</label>
+            <label htmlFor={titleId} className="mb-1 block text-caption text-muted-foreground">
+              Task title
+            </label>
             <Input
+              id={titleId}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={200}
@@ -145,8 +155,11 @@ export function TaskDraftCard({
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-caption text-muted-foreground">Priority</label>
+              <label htmlFor={priorityId} className="mb-1 block text-caption text-muted-foreground">
+                Priority
+              </label>
               <select
+                id={priorityId}
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskPriority)}
                 className={SELECT_CLASS}
@@ -159,8 +172,11 @@ export function TaskDraftCard({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-caption text-muted-foreground">Category</label>
+              <label htmlFor={categoryId} className="mb-1 block text-caption text-muted-foreground">
+                Category
+              </label>
               <select
+                id={categoryId}
                 value={taskType}
                 onChange={(e) => setTaskType(e.target.value as TaskType)}
                 className={SELECT_CLASS}
@@ -173,8 +189,11 @@ export function TaskDraftCard({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-caption text-muted-foreground">Due date</label>
+              <label htmlFor={dueDateId} className="mb-1 block text-caption text-muted-foreground">
+                Due date
+              </label>
               <input
+                id={dueDateId}
                 type="datetime-local"
                 value={dueLocal}
                 onChange={(e) => setDueLocal(e.target.value)}
@@ -182,10 +201,11 @@ export function TaskDraftCard({
               />
             </div>
             <div>
-              <label className="mb-1 block text-caption text-muted-foreground">
+              <label htmlFor={estimateId} className="mb-1 block text-caption text-muted-foreground">
                 Estimated minutes
               </label>
               <Input
+                id={estimateId}
                 type="number"
                 min={5}
                 max={10080}

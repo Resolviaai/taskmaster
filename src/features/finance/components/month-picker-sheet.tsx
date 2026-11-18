@@ -10,6 +10,8 @@ export interface MonthPickerSheetProps {
   selectedMonthKey: string;
   currentMonthKey: string;
   months: MonthWindow[];
+  organizationName?: string | null;
+  timeZone?: string | null;
   onSelect: (monthKey: string) => void;
 }
 
@@ -19,14 +21,19 @@ export function MonthPickerSheet({
   selectedMonthKey,
   currentMonthKey,
   months,
+  organizationName,
+  timeZone,
   onSelect,
 }: MonthPickerSheetProps) {
+  const workspaceLabel = organizationName?.trim() || 'your workspace';
+  const tzLabel = timeZone?.trim() || 'Asia/Kolkata';
+
   return (
     <ModalSheet
       open={open}
       onClose={onClose}
       title="Select month"
-      description="Monthly flow metrics use Resolvia's Asia/Kolkata calendar boundaries."
+      description={`Monthly flow metrics use ${workspaceLabel}'s ${tzLabel} calendar boundaries.`}
       size="md"
     >
       <ul className="space-y-1.5" role="listbox" aria-label="Available months">

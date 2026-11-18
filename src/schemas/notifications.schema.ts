@@ -253,11 +253,15 @@ export function resolveNotificationHref(
       return '/finance';
     case 'workflow':
     case 'workflows':
+      return '/workflows';
     case 'workflow_run':
     case 'workflow_runs':
+      return safeId ? `/workflows?tab=runs&run=${encodeURIComponent(safeId)}` : '/workflows';
     case 'workflow_template':
     case 'workflow_templates':
-      return '/workflows';
+      return safeId
+        ? `/workflows?tab=templates&template=${encodeURIComponent(safeId)}`
+        : '/workflows';
     case 'inbox':
     case 'inbox_item':
     case 'inbox_items':
@@ -287,7 +291,7 @@ export function resolveNotificationHref(
     case 'knowledge':
     case 'knowledge_document':
     case 'knowledge_documents':
-      return '/knowledge';
+      return safeId ? `/knowledge/${encodeURIComponent(safeId)}` : '/knowledge';
     case 'availability':
     case 'availability_entry':
     case 'availability_entries':

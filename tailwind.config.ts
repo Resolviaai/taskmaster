@@ -123,10 +123,10 @@ export default {
         full: '9999px',
       },
       boxShadow: {
-        // Shadows (§6)
-        card: '0 1px 2px rgba(23,42,30,0.05), 0 2px 8px rgba(23,42,30,0.04)',
-        float: '0 4px 10px rgba(23,42,30,0.08), 0 8px 24px rgba(23,42,30,0.10)',
-        brand: '0 4px 14px rgba(29,59,42,0.35)',
+        // Shadows (§6) — backed by theme-adaptive CSS vars in src/index.css
+        card: 'var(--shadow-card)',
+        float: 'var(--shadow-float)',
+        brand: 'var(--shadow-brand)',
       },
       transitionTimingFunction: {
         // §12 easing — fast-in, gentle-out
