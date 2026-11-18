@@ -1,5 +1,7 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 
+import { queryKeys } from '@/lib/api';
+
 /**
  * Shared plumbing for the Dashboard data hooks (docs/design/pages/dashboard.md):
  * query keys (module prefix per src/lib/query-client.ts), and error helpers so
@@ -20,7 +22,7 @@ export const dashboardKeys = {
   recentTransactions: (orgId: string) => ['dashboard', 'recent-transactions', orgId] as const,
   activeGoal: (orgId: string) => ['dashboard', 'active-goal', orgId] as const,
   unreadNotifications: (orgId: string, userId: string) =>
-    ['dashboard', 'unread-notifications', orgId, userId] as const,
+    queryKeys.notifications.unreadCount(orgId, userId),
   overdueCount: (orgId: string, todayStartIso: string) =>
     ['dashboard', 'overdue-count', orgId, todayStartIso] as const,
   tasksToday: (orgId: string, todayStartIso: string) =>

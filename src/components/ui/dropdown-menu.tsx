@@ -96,13 +96,10 @@ export function DropdownMenuContent({
       }
     };
     const onPointerDown = (event: PointerEvent): void => {
-      if (
-        rootRef.current &&
-        event.target instanceof Node &&
-        !rootRef.current.contains(event.target)
-      ) {
-        setOpen(false);
-      }
+      if (!(event.target instanceof Node)) return;
+      if (rootRef.current?.contains(event.target)) return;
+      if (triggerRef.current?.contains(event.target)) return;
+      setOpen(false);
     };
 
     document.addEventListener('keydown', onKeyDown);
@@ -132,10 +129,14 @@ export function DropdownMenuContent({
   );
 }
 
-export interface DropdownMenuItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {}
+export interface DropdownMenuItemProps
+  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onSelect'> {
+  /** Radix-compatible select callback executed on menu item activation. */
+  onSelect?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}
 
 export const DropdownMenuItem = React.forwardRef<HTMLButtonElement, DropdownMenuItemProps>(
-  function DropdownMenuItem({ className, onClick, ...props }, ref) {
+  function DropdownMenuItem({ className, onClick, onSelect, ...props }, ref) {
     const { setOpen, triggerRef } = useDropdownMenu();
     return (
       <button
@@ -145,12 +146,15 @@ export const DropdownMenuItem = React.forwardRef<HTMLButtonElement, DropdownMenu
         onClick={(event) => {
           onClick?.(event);
           if (!event.defaultPrevented) {
+            onSelect?.(event);
+          }
+          if (!event.defaultPrevented) {
             setOpen(false);
             triggerRef.current?.focus();
           }
         }}
         className={cn(
-          'flex w-full select-none items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-body text-foreground transition-colors duration-150 ease-brand hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-none disabled:pointer-events-none disabled:text-disabled',
+          'flex min-h-[44px] w-full select-none items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-body text-foreground transition-colors duration-150 ease-brand hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-none disabled:pointer-events-none disabled:text-disabled',
           className,
         )}
         {...props}

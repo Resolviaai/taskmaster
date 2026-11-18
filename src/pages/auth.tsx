@@ -29,6 +29,7 @@ type Mode = 'signin' | 'register';
 
 const SIGN_UP_FALLBACK = 'Registration is limited to the two company founders.';
 const CONFIRMATION_NOTICE = 'Account created — check your inbox to confirm, then sign in.';
+const NETWORK_ERROR_COPY = 'Unable to reach the server. Check your internet connection and try again.';
 
 const authSchema = z
   .object({
@@ -53,6 +54,9 @@ type AuthFormValues = z.infer<typeof authSchema>;
 /** Friendly copy for sign-in failures — never raw error text (auth.md §2). */
 function describeSignInError(error: AuthError): string {
   const code = error.code ?? '';
+  if (/failed to fetch|network|load failed|fetch failed/i.test(error.message)) {
+    return NETWORK_ERROR_COPY;
+  }
   if (code === 'invalid_credentials' || /invalid login credentials/i.test(error.message)) {
     return 'Wrong email or password.';
   }
@@ -92,43 +96,64 @@ export function AuthPage() {
     setServerError(null);
 
     if (values.mode === 'signin') {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: values.email,
-        password: values.password,
-      });
-      if (error) {
-        setServerError(describeSignInError(error));
+      try {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: values.email,
+          password: values.password,
+        });
+        if (error) {
+          setServerError(describeSignInError(error));
+          return;
+        }
+        // Success → the SessionProvider listener flips App to the app view.
+        return;
+      } catch (cause: unknown) {
+        console.error(
+          '[auth] signIn network error:',
+          cause instanceof Error ? cause.message : 'unknown',
+        );
+        setServerError(NETWORK_ERROR_COPY);
         return;
       }
-      // Success → the useSession listener flips App to the app view.
-      return;
     }
 
     // The allowlist trigger upserts profiles.full_name from this metadata.
-    const { data, error } = await supabase.auth.signUp({
-      email: values.email,
-      password: values.password,
-      options: { data: { full_name: values.fullName } },
-    });
-
-    if (error) {
-      // Any signUp failure maps to the same copy — the allowlist rejection
-      // surfaces as a database/500 error, and we must never reveal whether an
-      // email is allowlisted. Diagnostics stay in the console (no secrets).
-      console.error('[auth] signUp rejected:', {
-        code: error.code ?? 'unknown',
-        status: error.status ?? 'unknown',
-        message: error.message,
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: values.email,
+        password: values.password,
+        options: { data: { full_name: values.fullName } },
       });
-      setServerError(SIGN_UP_FALLBACK);
-      return;
-    }
 
-    if (data.session) {
-      // Email confirmation disabled → session is live; listener flips the view.
-      return;
+      if (error) {
+        if (/failed to fetch|network|load failed|fetch failed/i.test(error.message)) {
+          setServerError(NETWORK_ERROR_COPY);
+          return;
+        }
+        // Any non-network signUp failure maps to the same copy — the allowlist rejection
+        // surfaces as a database/500 error, and we must never reveal whether an
+        // email is allowlisted. Diagnostics stay in the console (no secrets).
+        console.error('[auth] signUp rejected:', {
+          code: error.code ?? 'unknown',
+          status: error.status ?? 'unknown',
+          message: error.message,
+        });
+        setServerError(SIGN_UP_FALLBACK);
+        return;
+      }
+
+      if (data.session) {
+        // Email confirmation disabled → session is live; listener flips the view.
+        return;
+      }
+      setAwaitingConfirmation(true);
+    } catch (cause: unknown) {
+      console.error(
+        '[auth] signUp network error:',
+        cause instanceof Error ? cause.message : 'unknown',
+      );
+      setServerError(NETWORK_ERROR_COPY);
     }
-    setAwaitingConfirmation(true);
   }
 
   return (

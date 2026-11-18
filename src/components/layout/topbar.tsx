@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Moon, Search, Sun } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { useDashboardUnreadNotifications } from '@/hooks/use-dashboard-notifications';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { initialsOf } from '@/lib/format';
@@ -16,42 +15,24 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { pageTitleFor } from './nav-config';
 
-/**
- * Unread notifications count — drives the bell's dot (§9 mobile/desktop).
- * Head-only count query per the shell milestone spec; never blocks the UI
- * (a failed count just means no dot — the bell still navigates).
- */
-function useUnreadNotificationCount(userId: string | undefined): number {
-  const { data } = useQuery({
-    queryKey: ['notifications', 'unread-count', userId],
-    queryFn: async (): Promise<number> => {
-      if (!userId) return 0;
-      const { count, error } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('recipient_user_id', userId)
-        .is('read_at', null);
-      if (error) throw new Error(error.message);
-      return count ?? 0;
-    },
-    enabled: userId !== undefined,
-    staleTime: 30_000,
-  });
-  return data ?? 0;
+export interface TopbarProps {
+  /** Opens the global ⌘K command palette. */
+  onOpenSearch?: () => void;
 }
 
 /**
- * Desktop topbar (≥ md) — DESIGN-SYSTEM.md §9: contextual page title, a
- * disabled search affordance (global search deferred), bell with unread dot,
- * avatar with the account menu. Pages own their headers below md.
+ * Desktop topbar (≥ md) — DESIGN-SYSTEM.md §9: contextual page title (`<p>` so
+ * pages own the sole `<h1>`), live global search (⌘K) trigger, bell with shared
+ * unread dot, and avatar with the account menu. Pages own their headers below md.
  */
-export function Topbar() {
+export function Topbar({ onOpenSearch }: TopbarProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user, profile, organization, signOut } = useSession();
   const dark = useTheme((state) => state.dark);
   const toggleTheme = useTheme((state) => state.toggleTheme);
-  const unread = useUnreadNotificationCount(user?.id);
+  const unreadQuery = useDashboardUnreadNotifications(organization?.id, user?.id);
+  const unread = unreadQuery.data ?? 0;
 
   const displayName = profile?.full_name ?? user?.email ?? 'Founder';
   const monogram = initialsOf(profile?.full_name, user?.email);
@@ -59,18 +40,17 @@ export function Topbar() {
 
   return (
     <header className="sticky top-0 z-20 hidden h-16 items-center gap-2.5 border-b border-border bg-card px-6 backdrop-blur md:flex">
-      <h1 className="min-w-0 flex-1 truncate text-h1">{pageTitleFor(pathname)}</h1>
+      <p className="min-w-0 flex-1 truncate text-h1 text-foreground">{pageTitleFor(pathname)}</p>
 
-      {/* Global search (⌘K) is deferred — disabled affordance, not a stub. */}
       <button
         type="button"
-        disabled
-        aria-label="Search (⌘K) — coming soon"
-        title="Search (⌘K) — coming soon"
-        className="inline-flex h-10 cursor-not-allowed select-none items-center gap-2 rounded-full bg-secondary px-4 text-body text-faint"
+        onClick={onOpenSearch}
+        aria-label="Search workspace (⌘K)"
+        title="Search workspace (⌘K)"
+        className="inline-flex h-11 select-none items-center gap-2 rounded-full bg-secondary px-4 text-body text-muted-foreground transition-colors duration-150 ease-brand hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98]"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
-        Search
+        <span>Search</span>
         <kbd className="rounded-xs bg-card px-1.5 py-0.5 text-caption text-faint ring-1 ring-border">
           ⌘K
         </kbd>
@@ -95,7 +75,7 @@ export function Topbar() {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Account menu"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-900 text-caption font-semibold text-white shadow-card transition-transform duration-150 ease-brand active:scale-[0.97]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green-900 text-caption font-semibold text-white shadow-card ring-1 ring-white/15 transition-transform duration-150 ease-brand active:scale-[0.97] dark:bg-green-700"
         >
           {monogram}
         </DropdownMenuTrigger>

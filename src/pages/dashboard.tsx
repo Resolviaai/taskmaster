@@ -19,6 +19,7 @@ import {
   Sparkles,
   Target,
   Users,
+  X,
 } from 'lucide-react';
 
 import { Badge, type BadgeProps } from '@/components/ui/badge';
@@ -55,28 +56,23 @@ import {
   type DashboardTask,
   type DashboardTasksSection,
 } from '@/hooks/use-dashboard-tasks';
-import { formatInr, initialsOf } from '@/lib/format';
+import { formatInr, formatMoneySrLabel, initialsOf } from '@/lib/format';
 import { mascotUrl, type Founder, type PoseSlug } from '@/lib/mascots';
 import { useUiStore } from '@/stores/ui-store';
 
 /**
  * Dashboard — "what needs my attention right now, and is the business OK?"
- * (docs/design/pages/dashboard.md v1.1; visual language: DESIGN-SYSTEM.md).
+ * (docs/design/pages/dashboard.md v1.1; visual language: DESIGN-SYSTEM.md +
+ * reference-four-screens.jpeg).
  *
- * Structure: mobile header (variant A) · greeting · focus banner · stat tiles
- * (2×2 → 4-col) · Today (+ overdue strip) · Upcoming · Active projects ·
- * Recent transactions · Money goal. Every section owns independent
- * loading/empty/error states (one failing query never blanks the page, and
- * failed money figures never render as ₹0 — financial-safety rule).
- *
- * The AppShell owns the content column (max-width + horizontal padding), the
- * bottom nav/FAB and the desktop topbar — this page adds neither. On ≥1024
- * the content becomes a two-pane grid: left main column (banner, Today,
- * Upcoming, Projects) and a right rail (Transactions, Money goal), with the
- * stat tiles as a 4-across full-width row on top.
+ * Structure: mobile header (2-row variant A) · greeting · focus banner ·
+ * horizontal stat tiles (2×2 → 4-col) · Today (+ overdue strip) · Upcoming ·
+ * Active projects · Recent transactions · Money goal. Every section owns
+ * independent loading/empty/error states (one failing query never blanks the
+ * page, and failed money figures never render as ₹0 — financial-safety rule).
  *
  * All money arrives as SQL-computed NUMERIC strings (RPC + ledger rows) and
- * is formatted only — no sums/deltas/percentages in JS anywhere below.
+ * is formatted using pure string/BigInt helpers — never JS floating point.
  */
 
 /* ------------------------------------------------------------------ */
@@ -171,20 +167,27 @@ function formatWeekdayShort(instant: Date, timeZone: string): string {
   return `${weekday}, ${dayMonth}`;
 }
 
-/** '6:00 PM' in the org timezone; null when the time is midnight (date-only). */
+/** '6:00 PM' in the org timezone; null when the time is midnight 00:00 (date-only). */
 function formatClockTime(instant: Date, timeZone: string): string | null {
   if (Number.isNaN(instant.getTime())) return null;
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts24 = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(instant);
+  const hour24 = Number(parts24.find((part) => part.type === 'hour')?.value) % 24;
+  const minute24 = Number(parts24.find((part) => part.type === 'minute')?.value);
+  if (hour24 === 0 && minute24 === 0) return null;
+
+  const parts12 = new Intl.DateTimeFormat('en-US', {
     timeZone,
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
   }).formatToParts(instant);
-  const hour = Number(parts.find((part) => part.type === 'hour')?.value);
-  const minute = Number(parts.find((part) => part.type === 'minute')?.value);
-  if (hour === 0 && minute === 0) return null;
   const value = (type: Intl.DateTimeFormatPartTypes): string =>
-    parts.find((part) => part.type === type)?.value ?? '';
+    parts12.find((part) => part.type === type)?.value ?? '';
   return `${value('hour')}:${value('minute')} ${value('dayPeriod')}`.trim();
 }
 
@@ -215,6 +218,19 @@ function TintedLink({ to, children }: { to: string; children: ReactNode }) {
       className="inline-flex min-h-[44px] items-center rounded-full bg-accent px-4 text-caption text-accent-foreground transition-colors hover:bg-green-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:hover:bg-green-500/15"
     >
       {children}
+    </Link>
+  );
+}
+
+/** Subtle "View all →" section link matching reference Screens 1 & 4. */
+function SectionActionLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-2.5 text-caption font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span>{children}</span>
+      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
     </Link>
   );
 }
@@ -279,18 +295,19 @@ function SectionError({ message, onRetry }: { message: string; onRetry: () => vo
 }
 
 function ProgressBar({ percent, label, className }: { percent: number; label: string; className?: string }) {
+  const clamped = Number.isFinite(percent) ? Math.min(100, Math.max(0, Math.round(percent))) : 0;
   return (
     <div
       role="progressbar"
       aria-label={label}
-      aria-valuenow={percent}
+      aria-valuenow={clamped}
       aria-valuemin={0}
       aria-valuemax={100}
       className={`h-2 overflow-hidden rounded-full bg-secondary ${className ?? ''}`}
     >
       <div
-        className="progress-fill h-full rounded-full transition-[width] duration-[400ms] ease-brand motion-reduce:transition-none"
-        style={{ width: `${percent}%` }}
+        className="progress-fill h-full rounded-full transition-[width] [transition-duration:400ms] ease-brand motion-reduce:transition-none"
+        style={{ width: `${clamped}%` }}
       />
     </div>
   );
@@ -343,6 +360,43 @@ function pickTopTodayTask(tasks: DashboardTask[]): DashboardTask | null {
   return top;
 }
 
+/** Decorative misty mountain + sun motif matching reference Screen 1. */
+function FocusBannerBackdrop() {
+  return (
+    <>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 400 160"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full select-none"
+      >
+        <defs>
+          <radialGradient id="focus-sun" cx="72%" cy="28%" r="30%">
+            <stop offset="0%" stopColor="#FFFDF0" stopOpacity="0.85" />
+            <stop offset="45%" stopColor="#E6F2D5" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#E6F2D5" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="400" height="160" fill="url(#focus-sun)" className="dark:opacity-35" />
+        <path
+          d="M0 112 L70 68 L140 96 L220 56 L305 92 L400 62 L400 160 L0 160 Z"
+          fill="#2D573D"
+          fillOpacity="0.45"
+        />
+        <path
+          d="M0 128 L95 88 L175 112 L270 76 L355 104 L400 84 L400 160 L0 160 Z"
+          fill="#1D3B2A"
+          fillOpacity="0.72"
+        />
+      </svg>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-green-950/90 via-green-950/40 to-transparent"
+      />
+    </>
+  );
+}
+
 function FocusBannerCard({
   state,
   founder,
@@ -354,10 +408,13 @@ function FocusBannerCard({
 }) {
   if (state.kind === 'loading') {
     return (
-      <div role="status" className="sage-banner min-h-[132px] rounded-lg p-5 shadow-card">
-        <Skeleton className="h-4 w-24 bg-white/30" />
-        <Skeleton className="mt-3 h-6 w-2/3 bg-white/30" />
-        <Skeleton className="mt-2 h-4 w-1/2 bg-white/30" />
+      <div role="status" className="sage-banner relative min-h-[140px] overflow-hidden rounded-lg p-5 shadow-card">
+        <FocusBannerBackdrop />
+        <div className="relative z-10">
+          <Skeleton className="h-4 w-24 bg-white/30" />
+          <Skeleton className="mt-3 h-6 w-2/3 bg-white/30" />
+          <Skeleton className="mt-2 h-4 w-1/2 bg-white/30" />
+        </div>
         <span className="sr-only">Loading today's focus…</span>
       </div>
     );
@@ -368,24 +425,27 @@ function FocusBannerCard({
   return (
     <Link
       to={state.to}
-      className="sage-banner relative flex min-h-[132px] items-center gap-3 overflow-hidden rounded-lg p-5 shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="sage-banner group relative flex min-h-[140px] items-end gap-3 overflow-hidden rounded-lg p-5 shadow-card ring-1 ring-inset ring-white/10 transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-caption text-white/70">Today’s focus</span>
-        <span className="line-clamp-2 text-xl font-bold text-white">{state.title}</span>
-        <span className="truncate text-meta text-white/70">{state.subtitle}</span>
+      <FocusBannerBackdrop />
+      <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-1 pr-28">
+        <span className="text-caption text-white/85">Today’s focus</span>
+        <span className="line-clamp-2 text-[22px] font-extrabold leading-tight tracking-tight text-white">
+          {state.title}
+        </span>
+        <span className="truncate text-meta text-white/85">{state.subtitle}</span>
       </span>
       <img
         src={mascotUrl(founder, state.pose)}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-3 right-14 h-24 w-24 select-none"
+        className="pointer-events-none absolute -bottom-2 right-16 z-10 h-24 w-24 select-none drop-shadow-sm"
       />
       <span
         aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/25 text-white"
+        className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime-300 text-green-900 shadow-float transition-transform duration-150 ease-brand group-hover:scale-105"
       >
-        <ArrowRight className="h-5 w-5" />
+        <ArrowUpRight className="h-5 w-5" />
       </span>
     </Link>
   );
@@ -395,7 +455,7 @@ function FocusBannerCard({
 function OverdueStrip({ count }: { count: number }) {
   return (
     <Link
-      to="/tasks"
+      to="/tasks?filter=overdue"
       className="flex min-h-[44px] items-center gap-2 rounded-md bg-pill-danger p-3 shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <AlertCircle className="h-4 w-4 shrink-0 text-pill-danger-text" aria-hidden="true" />
@@ -408,25 +468,31 @@ function OverdueStrip({ count }: { count: number }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Stat tiles (§4 StatTile) — counts are exact integers from SQL         */
+/* Stat tiles (§4 StatTile) — compact horizontal layout per reference   */
 /* ------------------------------------------------------------------ */
 
 interface CountTileProps {
   to: string;
   label: string;
+  srLabel: string;
   icon: ReactNode;
   tint: IconTileProps['tint'];
   query: UseQueryResult<number, Error>;
 }
 
-function CountTile({ to, label, icon, tint, query }: CountTileProps) {
+function CountTile({ to, label, srLabel, icon, tint, query }: CountTileProps) {
   if (query.isPending) {
     return (
-      <div className="flex min-h-[104px] flex-col gap-2 rounded-md bg-card p-4 shadow-card" role="status">
-        <Skeleton className="h-9 w-9 rounded-sm" />
-        <Skeleton className="h-6 w-14" />
-        <Skeleton className="h-4 w-24" />
-        <span className="sr-only">Loading {label}…</span>
+      <div
+        className="flex min-h-[76px] items-center gap-3 rounded-md bg-card p-3.5 shadow-card"
+        role="status"
+      >
+        <Skeleton className="h-10 w-10 shrink-0 rounded-sm" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <Skeleton className="h-5 w-12" />
+          <Skeleton className="h-3.5 w-16" />
+        </div>
+        <span className="sr-only">Loading {srLabel}…</span>
       </div>
     );
   }
@@ -436,19 +502,20 @@ function CountTile({ to, label, icon, tint, query }: CountTileProps) {
       <button
         type="button"
         onClick={() => query.refetch()}
-        aria-label={`Retry loading ${label}`}
-        className="flex min-h-[104px] w-full flex-col gap-2 rounded-md bg-card p-4 text-left shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label={`Retry loading ${srLabel}`}
+        className="flex min-h-[76px] w-full items-center gap-3 rounded-md bg-card p-3.5 text-left shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <IconTile tint="red" size="sm">
+        <IconTile tint="red" size="md">
           <AlertCircle className="h-5 w-5" aria-hidden="true" />
         </IconTile>
-        <span className="text-stat text-pill-danger-text" aria-hidden="true">
-          —
-        </span>
-        <span className="text-meta text-muted-foreground">{label}</span>
-        <span className="inline-flex items-center gap-1 text-caption text-pill-danger-text">
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          Tap to retry
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-stat leading-tight text-pill-danger-text" aria-hidden="true">
+            —
+          </span>
+          <span className="inline-flex items-center gap-1 truncate text-caption text-pill-danger-text">
+            <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+            Retry {label.toLowerCase()}
+          </span>
         </span>
       </button>
     );
@@ -456,30 +523,40 @@ function CountTile({ to, label, icon, tint, query }: CountTileProps) {
   return (
     <Link
       to={to}
-      className="flex min-h-[104px] flex-col gap-2 rounded-md bg-card p-4 shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      aria-label={`${srLabel}: ${query.data}`}
+      className="flex min-h-[76px] items-center gap-3 rounded-md bg-card p-3.5 shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <IconTile tint={tint} size="sm">
+      <IconTile tint={tint} size="md">
         {icon}
       </IconTile>
-      <span className="text-stat text-foreground tabular-nums">{query.data}</span>
-      <span className="text-meta text-muted-foreground">{label}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-stat leading-tight text-foreground tabular-nums">
+          {query.data}
+        </span>
+        <span className="truncate text-meta leading-tight text-muted-foreground">{label}</span>
+      </span>
     </Link>
   );
 }
 
 /**
- * Income tile — the RPC string via formatInr. A failed aggregate renders an
- * error state, NEVER ₹0 (dashboard.md §7 financial-safety rule).
+ * Income tile — compact INR (e.g. ₹41.6K) from SQL NUMERIC string.
+ * A failed aggregate renders an error state, NEVER ₹0 (financial-safety rule).
  */
 function IncomeTile({ query }: { query: UseQueryResult<string, Error> }) {
-  const label = 'Income received (month)';
+  const srLabel = 'Income received this month';
   if (query.isPending) {
     return (
-      <div className="flex min-h-[104px] flex-col gap-2 rounded-md bg-card p-4 shadow-card" role="status">
-        <Skeleton className="h-9 w-9 rounded-sm" />
-        <Skeleton className="h-6 w-20" />
-        <Skeleton className="h-4 w-24" />
-        <span className="sr-only">Loading {label}…</span>
+      <div
+        className="flex min-h-[76px] items-center gap-3 rounded-md bg-card p-3.5 shadow-card"
+        role="status"
+      >
+        <Skeleton className="h-10 w-10 shrink-0 rounded-sm" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <Skeleton className="h-5 w-16" />
+          <Skeleton className="h-3.5 w-16" />
+        </div>
+        <span className="sr-only">Loading {srLabel}…</span>
       </div>
     );
   }
@@ -488,33 +565,44 @@ function IncomeTile({ query }: { query: UseQueryResult<string, Error> }) {
       <button
         type="button"
         onClick={() => query.refetch()}
-        aria-label={`Retry loading ${label}`}
-        className="flex min-h-[104px] w-full flex-col gap-2 rounded-md bg-card p-4 text-left shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label={`Retry loading ${srLabel}`}
+        className="flex min-h-[76px] w-full items-center gap-3 rounded-md bg-card p-3.5 text-left shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <IconTile tint="red" size="sm">
+        <IconTile tint="red" size="md">
           <AlertCircle className="h-5 w-5" aria-hidden="true" />
         </IconTile>
-        <span className="text-stat text-pill-danger-text" aria-hidden="true">
-          —
-        </span>
-        <span className="text-meta text-muted-foreground">{label}</span>
-        <span className="inline-flex items-center gap-1 text-caption text-pill-danger-text">
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          Tap to retry
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-stat leading-tight text-pill-danger-text" aria-hidden="true">
+            —
+          </span>
+          <span className="inline-flex items-center gap-1 truncate text-caption text-pill-danger-text">
+            <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+            Retry income
+          </span>
         </span>
       </button>
     );
   }
+  const compactValue = formatInr(query.data, { compact: true });
+  const fullValue = formatInr(query.data);
+  const spokenIncome = formatMoneySrLabel(query.data, 'INR', 'neutral', 'income received this month');
+
   return (
     <Link
       to="/finance"
-      className="flex min-h-[104px] flex-col gap-2 rounded-md bg-card p-4 shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      title={`Income received this month: ${fullValue}`}
+      aria-label={spokenIncome}
+      className="flex min-h-[76px] items-center gap-3 rounded-md bg-card p-3.5 shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <IconTile tint="green" size="sm">
+      <IconTile tint="green" size="md">
         <IndianRupee className="h-5 w-5" aria-hidden="true" />
       </IconTile>
-      <span className="text-stat text-foreground tabular-nums">{formatInr(query.data)}</span>
-      <span className="text-meta text-muted-foreground">{label}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-stat leading-tight text-foreground tabular-nums">
+          {compactValue}
+        </span>
+        <span className="truncate text-meta leading-tight text-muted-foreground">This month</span>
+      </span>
     </Link>
   );
 }
@@ -537,7 +625,6 @@ function TaskRow({ item, timeZone, todayKey, tomorrowKey, onComplete, completing
   const { task } = item;
   const metaParts: string[] = [taskDueLabel(task.due_at, timeZone, todayKey, tomorrowKey)];
   if (task.task_type.trim().length > 0) metaParts.push(capitalize(task.task_type.trim()));
-  // F5 limitation: rows show type/due/assignee context only (no client/project).
   const assigneeLabel = item.assignees
     .map((assignee) => firstNameOf(assignee.fullName, assignee.email))
     .filter((name) => name.length > 0)
@@ -566,7 +653,7 @@ function TaskRow({ item, timeZone, todayKey, tomorrowKey, onComplete, completing
           </button>
         )}
         <Link
-          to="/tasks"
+          to={`/tasks?task=${task.id}`}
           className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-sm pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="truncate text-body font-semibold text-foreground">{task.title}</span>
@@ -606,9 +693,7 @@ function TodaySection({
   return (
     <section aria-labelledby="today-heading" className="flex flex-col gap-3">
       <SectionHeading id="today-heading" title="Today" count={section.total}>
-        {section.total !== null && section.total > section.tasks.length && (
-          <TintedLink to="/tasks">View all</TintedLink>
-        )}
+        <SectionActionLink to="/tasks?filter=today">View all</SectionActionLink>
       </SectionHeading>
       {section.isLoading ? (
         <SkeletonRows count={3} withCheckbox />
@@ -616,9 +701,9 @@ function TodaySection({
         <SectionError message={sectionFailureCopy('tasks-today')} onRetry={section.refetch} />
       ) : section.tasks.length === 0 ? (
         <EmptyState
-          title="Nothing due today 🎉"
+          title="Nothing due today"
           hint="Capture what matters next on the Tasks board."
-          action={{ to: '/tasks', label: 'Plan your day' }}
+          action={{ to: '/tasks?filter=today', label: 'Plan your day' }}
         />
       ) : (
         <>
@@ -631,17 +716,27 @@ function TodaySection({
                 todayKey={todayKey}
                 tomorrowKey={tomorrowKey}
                 onComplete={completion.complete}
-                completing={completion.isCompleting}
+                completing={completion.completingId === item.task.id}
               />
             ))}
           </ul>
           {completion.inlineError && (
-            <div role="alert" className="flex items-start gap-2 rounded-md bg-pill-danger p-3">
+            <div role="alert" className="flex items-center gap-2 rounded-md bg-pill-danger px-3 py-1.5">
               <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-pill-danger-text"
+                className="h-4 w-4 shrink-0 text-pill-danger-text"
                 aria-hidden="true"
               />
-              <p className="text-meta font-medium text-pill-danger-text">{completion.inlineError}</p>
+              <p className="min-w-0 flex-1 text-meta font-medium text-pill-danger-text">
+                {completion.inlineError}
+              </p>
+              <button
+                type="button"
+                onClick={completion.dismissInlineError}
+                aria-label="Dismiss error"
+                className="inline-flex h-11 w-11 -mr-1.5 shrink-0 items-center justify-center rounded-full text-pill-danger-text transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
           )}
         </>
@@ -682,6 +777,7 @@ function UpcomingSection({ section, timeZone, todayKey, tomorrowKey }: TasksSect
 
 interface ProjectsSectionProps {
   organizationId: string;
+  totalCount: number | null;
   projects: UseQueryResult<ProjectListRow[], Error>;
   clientNames: UseQueryResult<Record<string, ClientNameInfo>, Error>;
 }
@@ -689,10 +785,9 @@ interface ProjectsSectionProps {
 /**
  * Active projects with deliverable progress (spec §4 ProjectRow): the bar is
  * the delivered/total ratio of `project_deliverables` (INTEGER counts — a
- * display ratio, never money math). Projects without deliverables render no
- * bar; the spec's milestone fallback has no backing table yet.
+ * display ratio, never money math).
  */
-function ProjectsSection({ organizationId, projects, clientNames }: ProjectsSectionProps) {
+function ProjectsSection({ organizationId, totalCount, projects, clientNames }: ProjectsSectionProps) {
   const projectIds = useMemo(
     () => projects.data?.map((project) => project.id) ?? [],
     [projects.data],
@@ -701,7 +796,9 @@ function ProjectsSection({ organizationId, projects, clientNames }: ProjectsSect
 
   return (
     <section aria-labelledby="projects-heading" className="flex flex-col gap-3">
-      <SectionHeading id="projects-heading" title="Active projects" count={projects.data?.length ?? null} />
+      <SectionHeading id="projects-heading" title="Active projects" count={totalCount}>
+        <SectionActionLink to="/projects">View all</SectionActionLink>
+      </SectionHeading>
       {projects.isPending ? (
         <SkeletonRows count={3} />
       ) : projects.isError ? (
@@ -728,13 +825,13 @@ function ProjectsSection({ organizationId, projects, clientNames }: ProjectsSect
             return (
               <li key={project.id}>
                 <Link
-                  to="/projects"
+                  to={`/projects/${project.id}`}
                   className="flex min-h-[44px] items-center gap-3 rounded-md bg-card p-3 shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {client ? (
                     <span
                       aria-hidden="true"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-green-900 text-[13px] font-bold text-white"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-green-900 text-[13px] font-bold text-white ring-1 ring-white/15 dark:bg-green-700"
                     >
                       {initialsOf(client.name)}
                     </span>
@@ -812,12 +909,19 @@ function TransactionRow({ transaction }: { transaction: RecentTransaction }) {
     transaction.description?.trim().length !== 0 && transaction.description !== null
       ? transaction.description.trim()
       : (PAYMENT_TYPE_LABELS[transaction.paymentType] ?? 'Other');
+  const dayLabel = formatDayLabel(transaction.paymentDate);
   const signed =
     tone === 'positive'
       ? `+ ${moneyAmount(transaction.amount, transaction.currency)}`
       : tone === 'negative'
         ? `− ${moneyAmount(transaction.amount, transaction.currency)}`
         : moneyAmount(transaction.amount, transaction.currency);
+  const amountSrLabel = formatMoneySrLabel(
+    transaction.amount,
+    transaction.currency,
+    tone,
+    `${label}, ${dayLabel}`,
+  );
   const statusBadge = paymentStatusBadge(transaction.status);
   const { icon, tint } = TRANSACTION_ICON[tone];
 
@@ -832,11 +936,12 @@ function TransactionRow({ transaction }: { transaction: RecentTransaction }) {
         </IconTile>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-body font-semibold text-foreground">{label}</span>
-          <span className="text-meta text-faint">{formatDayLabel(transaction.paymentDate)}</span>
+          <span className="text-meta text-faint">{dayLabel}</span>
         </span>
         {statusBadge && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>}
         <span
-          className={`shrink-0 whitespace-nowrap text-body font-semibold tabular-nums ${AMOUNT_CLASS[tone]}`}
+          aria-label={amountSrLabel}
+          className={`shrink-0 whitespace-nowrap text-right text-body font-semibold tabular-nums ${AMOUNT_CLASS[tone]}`}
         >
           {signed}
         </span>
@@ -852,7 +957,9 @@ function TransactionsSection({ transactions }: { transactions: UseQueryResult<Re
         id="transactions-heading"
         title="Recent transactions"
         count={transactions.data?.length ?? null}
-      />
+      >
+        <SectionActionLink to="/finance">View all</SectionActionLink>
+      </SectionHeading>
       {transactions.isPending ? (
         <SkeletonRows count={3} />
       ) : transactions.isError ? (
@@ -936,7 +1043,11 @@ function GoalSection({ goal }: { goal: UseQueryResult<ActiveMoneyGoal | null, Er
 /* Header, onboarding, guard                                            */
 /* ------------------------------------------------------------------ */
 
-/** Header variant A (mobile only) — menu · greeting · bell · avatar (§4). */
+/**
+ * Header variant A (mobile only) matching reference Screen 1:
+ * Row 1: [menu] ... [bell] [avatar]
+ * Row 2: full-width greeting + visible org operations subtitle
+ */
 function MobileHeader({
   greeting,
   subtitle,
@@ -951,39 +1062,44 @@ function MobileHeader({
   onOpenMenu: () => void;
 }) {
   return (
-    <header className="flex items-center gap-3 md:hidden">
-      <button
-        type="button"
-        onClick={onOpenMenu}
-        aria-label="Open menu"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <Menu className="h-5 w-5" aria-hidden="true" />
-      </button>
-      <h1 className="min-w-0 flex-1 truncate text-display text-foreground">
-        {greeting} <span aria-hidden="true">👋</span>
-      </h1>
-      <Link
-        to="/notifications"
-        aria-label={unreadCount !== null && unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <Bell className="h-5 w-5" aria-hidden="true" />
-        {unreadCount !== null && unreadCount > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-destructive"
-          />
-        )}
-      </Link>
-      <Link
-        to="/settings"
-        aria-label="Profile and settings"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green-900 text-body font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {initials}
-      </Link>
-      <span className="sr-only">{subtitle}</span>
+    <header className="flex flex-col gap-4 md:hidden">
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onOpenMenu}
+          aria-label="Open menu"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <div className="flex items-center gap-2.5">
+          <Link
+            to="/notifications"
+            aria-label={unreadCount !== null && unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Bell className="h-5 w-5" aria-hidden="true" />
+            {unreadCount !== null && unreadCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-destructive ring-2 ring-card"
+              />
+            )}
+          </Link>
+          <Link
+            to="/settings"
+            aria-label="Profile and settings"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green-900 text-body font-semibold text-white shadow-card ring-1 ring-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-green-700"
+          >
+            {initials}
+          </Link>
+        </div>
+      </div>
+
+      <div>
+        <h1 className="text-display text-foreground">{greeting}</h1>
+        <p className="mt-0.5 text-meta text-muted-foreground">{subtitle}</p>
+      </div>
     </header>
   );
 }
@@ -1109,12 +1225,12 @@ export function DashboardPage() {
   const bannerState = useMemo<FocusBannerState>(() => {
     if (overdue.isLoading || today.isLoading) return { kind: 'loading' };
     if (overdue.isError || today.isError) return { kind: 'error' };
-    const overdueCount = overdue.data ?? 0;
-    if (overdueCount > 0) {
+    const currentOverdue = overdue.data ?? 0;
+    if (currentOverdue > 0) {
       return {
         kind: 'ready',
-        to: '/tasks',
-        title: overdueCount === 1 ? '1 task overdue' : `${overdueCount} tasks overdue`,
+        to: '/tasks?filter=overdue',
+        title: currentOverdue === 1 ? '1 task overdue' : `${currentOverdue} tasks overdue`,
         subtitle: 'Review them before they slip further.',
         pose: '18-deadline',
       };
@@ -1127,7 +1243,7 @@ export function DashboardPage() {
           : formatClockTime(new Date(topToday.task.due_at), day.timeZone);
       return {
         kind: 'ready',
-        to: '/tasks',
+        to: `/tasks?task=${topToday.task.id}`,
         title: topToday.task.title,
         subtitle: time === null ? 'Due today' : `Due today at ${time}`,
         pose: '08-focused',
@@ -1150,7 +1266,7 @@ export function DashboardPage() {
     }
     return {
       kind: 'ready',
-      to: '/tasks',
+      to: '/tasks?filter=today',
       title: 'All clear',
       subtitle: 'Plan your day — add what matters.',
       pose: '20-relaxing',
@@ -1167,29 +1283,31 @@ export function DashboardPage() {
     return <WorkspaceUnavailable onSignOut={() => void signOut()} />;
   }
 
+  const orgSubtitle = `${organization.name} Operations`;
+  const projectsTotalCount = activeProjectsCount.isSuccess
+    ? activeProjectsCount.data
+    : (projects.data?.length ?? null);
+
   return (
     <div className="flex flex-col gap-6">
       <MobileHeader
         greeting={greeting}
-        subtitle="All your work, in one place."
+        subtitle={orgSubtitle}
         initials={initialsOf(profile?.full_name, profile?.email ?? user.email ?? null)}
         unreadCount={unread.isSuccess ? unread.data : null}
         onOpenMenu={openMore}
       />
 
       <div className="hidden md:block">
-        <h1 className="text-display text-foreground">
-          {greeting} <span aria-hidden="true">👋</span>
-        </h1>
-        <p className="text-meta text-muted-foreground">All your work, in one place.</p>
+        <h1 className="text-display text-foreground">{greeting}</h1>
+        <p className="mt-0.5 text-meta text-muted-foreground">{orgSubtitle}</p>
       </div>
 
       {/* Mobile <lg: single column, order = banner → tiles → main → rail (§2).
           Desktop ≥lg (§3): stat tiles full-width row on top (row 1); banner +
           Today/Upcoming/Projects stack in the left column (rows 2–3, cols 1–7,
           xl 1–8); Transactions + Goal rail pinned right (cols 8–9) spanning
-          both rows. Explicit col/row starts — auto-placement cannot fit a
-          span-7 main beside the banner and would leave a hole next to it. */}
+          both rows. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start">
         <div className="order-1 lg:col-start-1 lg:col-span-7 xl:col-span-8 lg:row-start-2">
           <FocusBannerCard
@@ -1203,21 +1321,24 @@ export function DashboardPage() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
             <CountTile
               to="/tasks"
-              label="Open tasks"
+              label="Tasks"
+              srLabel="Open tasks"
               icon={<ListTodo className="h-5 w-5" aria-hidden="true" />}
               tint="green"
               query={openTasks}
             />
             <CountTile
               to="/projects"
-              label="Active projects"
+              label="Projects"
+              srLabel="Active projects"
               icon={<FolderKanban className="h-5 w-5" aria-hidden="true" />}
               tint="amber"
               query={activeProjectsCount}
             />
             <CountTile
               to="/clients"
-              label="Active clients"
+              label="Clients"
+              srLabel="Active clients"
               icon={<Users className="h-5 w-5" aria-hidden="true" />}
               tint="teal"
               query={activeClientsCount}
@@ -1242,7 +1363,12 @@ export function DashboardPage() {
             todayKey={day.todayKey}
             tomorrowKey={day.tomorrowKey}
           />
-          <ProjectsSection organizationId={organization.id} projects={projects} clientNames={clientNames} />
+          <ProjectsSection
+            organizationId={organization.id}
+            totalCount={projectsTotalCount}
+            projects={projects}
+            clientNames={clientNames}
+          />
         </div>
 
         <aside
@@ -1256,7 +1382,3 @@ export function DashboardPage() {
     </div>
   );
 }
-
-
-
-

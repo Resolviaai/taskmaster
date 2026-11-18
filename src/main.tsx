@@ -11,12 +11,18 @@ import '@fontsource/inter/800.css';
 
 import './index.css';
 import App from './App';
+import { ToastProvider } from '@/components/common';
 import { queryClient } from '@/lib/query-client';
+import { SessionProvider } from '@/providers/session-provider';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <SessionProvider>
+        <ToastProvider>
+          <App />
+        </ToastProvider>
+      </SessionProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

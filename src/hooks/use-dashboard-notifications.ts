@@ -1,22 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { queryKeys } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
-import { dashboardKeys, logQueryError } from './use-dashboard-shared';
+import { logQueryError } from './use-dashboard-shared';
 
 /**
- * Unread-notification count for the Dashboard bell
- * (dashboard.md §4 AppHeader: dot when `notifications.read_at IS NULL` > 0).
- * Per-recipient RLS plus an explicit organization_id scope. A failure degrades
- * the bell to "no dot" (logged) — a badge must not block the header; the
- * Notifications page itself shows its own full error state.
+ * Shared unread-notification count for both Desktop Topbar and Mobile Dashboard
+ * bell (dashboard.md §4 AppHeader: dot when `notifications.read_at IS NULL` > 0).
+ *
+ * Uses the canonical `queryKeys.notifications.unreadCount(orgId, userId)` key
+ * so both surfaces share one cached query and invalidate together whenever the
+ * Notifications module marks items read.
  */
 export function useDashboardUnreadNotifications(
   organizationId: string | undefined,
   userId: string | undefined,
 ) {
   return useQuery<number, Error>({
-    queryKey: dashboardKeys.unreadNotifications(organizationId ?? 'unknown', userId ?? 'unknown'),
+    queryKey: queryKeys.notifications.unreadCount(
+      organizationId ?? 'unknown',
+      userId ?? 'unknown',
+    ),
     enabled: organizationId !== undefined && userId !== undefined,
+    staleTime: 30_000,
     queryFn: async () => {
       if (!organizationId || !userId) throw new Error('Organization or user not loaded yet.');
       try {

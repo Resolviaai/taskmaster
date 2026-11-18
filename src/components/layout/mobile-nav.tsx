@@ -15,11 +15,11 @@ import { FIXED_SLOTS, MORE_SHEET_GROUPS, MORE_SLOT } from './nav-config';
  * takes over.
  */
 
-/** Shared pill language for the active slot (§9): green-900 squircle. */
+/** Shared pill language for the active slot (§9 + reference): full rounded green-900 capsule. */
 function slotPillClass(active: boolean): string {
   return cn(
-    'flex h-9 w-14 items-center justify-center rounded-md transition-colors duration-150 ease-brand',
-    active ? 'bg-primary text-primary-foreground shadow-brand' : 'text-faint',
+    'flex h-9 w-14 items-center justify-center rounded-full transition-colors duration-150 ease-brand',
+    active ? 'bg-primary text-primary-foreground shadow-brand' : 'text-foreground/75',
   );
 }
 
@@ -27,9 +27,19 @@ function slotPillClass(active: boolean): string {
 const slotTargetClass =
   'flex h-full w-full items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
+function isFixedSlotPathname(pathname: string): boolean {
+  if (pathname === '/') return true;
+  return FIXED_SLOTS.some(
+    (slot) => slot.path !== '/' && (pathname === slot.path || pathname.startsWith(`${slot.path}/`)),
+  );
+}
+
 export function MobileTabBar() {
+  const { pathname } = useLocation();
   const moreOpen = useUiStore((state) => state.moreOpen);
   const openMore = useUiStore((state) => state.openMore);
+  const isMoreRoute = !isFixedSlotPathname(pathname);
+  const isMoreActive = moreOpen || isMoreRoute;
 
   return (
     <nav
@@ -41,7 +51,7 @@ export function MobileTabBar() {
           <li key={slot.path} className="flex min-w-[44px] flex-1 items-center justify-center">
             <NavLink to={slot.path} end={slot.path === '/'} aria-label={slot.label} className={slotTargetClass}>
               {({ isActive }) => (
-                <span className={slotPillClass(isActive)}>
+                <span className={slotPillClass(isActive && !moreOpen)}>
                   <slot.icon className="h-6 w-6" aria-hidden="true" />
                 </span>
               )}
@@ -54,10 +64,11 @@ export function MobileTabBar() {
             onClick={openMore}
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
+            aria-current={isMoreRoute ? 'page' : undefined}
             aria-label={MORE_SLOT.label}
             className={slotTargetClass}
           >
-            <span className={slotPillClass(moreOpen)}>
+            <span className={slotPillClass(isMoreActive)}>
               <MORE_SLOT.icon className="h-6 w-6" aria-hidden="true" />
             </span>
           </button>
@@ -78,7 +89,7 @@ export function QuickAddFab() {
   return (
     <Button
       variant="fab"
-      size="icon"
+      size="fab"
       aria-label="Quick add"
       className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 md:hidden"
       onClick={() => navigate('/tasks?quick-add=1')}
@@ -89,6 +100,7 @@ export function QuickAddFab() {
 }
 
 export function MoreSheet() {
+  const { pathname } = useLocation();
   const moreOpen = useUiStore((state) => state.moreOpen);
   const closeMore = useUiStore((state) => state.closeMore);
   const dark = useTheme((state) => state.dark);
@@ -126,22 +138,37 @@ export function MoreSheet() {
           <section key={group.label}>
             <p className="mb-2 text-caption text-faint">{group.label}</p>
             <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-              {group.items.map((item) => (
-                <li key={item.path}>
-                  <Link
-                    to={item.path}
-                    onClick={closeMore}
-                    className="flex min-h-[72px] w-full flex-col items-center justify-center gap-1.5 rounded-md px-1 py-2 text-center transition-colors duration-150 ease-brand hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                  >
-                    <IconTile size="sm">
-                      <item.icon className="h-5 w-5" aria-hidden="true" />
-                    </IconTile>
-                    <span className="text-[12px] font-medium leading-4 text-foreground">
-                      {item.label}
-                    </span>
-                  </Link>
-                </li>
-              ))}
+              {group.items.map((item) => {
+                const isActive =
+                  pathname === item.path || pathname.startsWith(`${item.path}/`);
+                return (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      onClick={closeMore}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={cn(
+                        'flex min-h-[72px] w-full flex-col items-center justify-center gap-1.5 rounded-md px-1 py-2 text-center transition-colors duration-150 ease-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                        isActive
+                          ? 'bg-accent text-accent-foreground'
+                          : 'hover:bg-secondary',
+                      )}
+                    >
+                      <IconTile size="sm" tint={isActive ? 'green' : 'neutral'}>
+                        <item.icon className="h-5 w-5" aria-hidden="true" />
+                      </IconTile>
+                      <span
+                        className={cn(
+                          'text-[12px] leading-4',
+                          isActive ? 'font-semibold text-accent-foreground' : 'font-medium text-foreground',
+                        )}
+                      >
+                        {item.label}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}

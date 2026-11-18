@@ -1,0 +1,413 @@
+import * as React from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Bell,
+  CheckCheck,
+  CheckCircle2,
+  RefreshCw,
+  Send,
+  ShieldAlert,
+  SlidersHorizontal,
+} from 'lucide-react';
+
+import {
+  CardListSkeleton,
+  EmptyState,
+  ErrorState,
+  FilterChips,
+  PageHeader,
+  StatusBadge,
+  type FilterChipOption,
+} from '@/components/common';
+import { Button } from '@/components/ui/button';
+import { useSession } from '@/hooks/use-session';
+import { cn } from '@/lib/utils';
+import {
+  computeNotificationCounts,
+  filterNotifications,
+  type NotificationFeedFilter,
+  type NotificationPreferenceKey,
+  type NotificationPreferencesValues,
+  type NotificationTab,
+  type SendFounderNudgeInput,
+} from '@/schemas/notifications.schema';
+import type { NotificationRow as NotificationRecord } from '@/services/notifications.service';
+import {
+  useDismissNotification,
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotificationPreferences,
+  useNotificationsList,
+  useSendFounderNudge,
+  useSyncOverdueReminders,
+  useUpsertNotificationPreferences,
+} from '@/features/notifications/hooks/use-notifications';
+import { NotificationRow } from '@/features/notifications/components/notification-row';
+import { NotificationPreferencesPanel } from '@/features/notifications/components/preferences-panel';
+import { SendNudgeModal } from '@/features/notifications/components/send-nudge-modal';
+
+/** Tracks one-time passive overdue reminder sync per (orgId, userId) per session. */
+const AUTO_SYNCED_SESSIONS = new Set<string>();
+
+export function NotificationsPage() {
+  const navigate = useNavigate();
+  const { organization, user, profile, orgMembers } = useSession();
+
+  const organizationId = organization?.id;
+  const userId = user?.id;
+  const senderName = profile?.full_name ?? user?.email ?? null;
+
+  const [activeTab, setActiveTab] = React.useState<NotificationTab>('feed');
+  const [activeFilter, setActiveFilter] = React.useState<NotificationFeedFilter>('unread');
+  const [nudgeModalOpen, setNudgeModalOpen] = React.useState(false);
+
+  const notificationsQuery = useNotificationsList(organizationId, userId);
+  const preferencesQuery = useNotificationPreferences(organizationId, userId);
+
+  const markReadMutation = useMarkNotificationRead(organizationId, userId);
+  const markAllReadMutation = useMarkAllNotificationsRead(organizationId, userId);
+  const dismissMutation = useDismissNotification(organizationId, userId);
+  const sendNudgeMutation = useSendFounderNudge(organizationId, userId, senderName);
+  const upsertPreferencesMutation = useUpsertNotificationPreferences(organizationId, userId);
+  const syncOverdueMutation = useSyncOverdueReminders(organizationId, userId);
+
+  const syncMutateRef = React.useRef(syncOverdueMutation.mutate);
+  React.useEffect(() => {
+    syncMutateRef.current = syncOverdueMutation.mutate;
+  }, [syncOverdueMutation.mutate]);
+
+  // Safe on-page overdue/escalation sync: runs silently once per session per founder.
+  React.useEffect(() => {
+    if (!organizationId || !userId) return;
+    const sessionKey = `${organizationId}:${userId}`;
+    if (AUTO_SYNCED_SESSIONS.has(sessionKey)) return;
+    AUTO_SYNCED_SESSIONS.add(sessionKey);
+    syncMutateRef.current({ silent: true });
+  }, [organizationId, userId]);
+
+  const notifications = notificationsQuery.data ?? [];
+  const counts = React.useMemo(() => computeNotificationCounts(notifications), [notifications]);
+  const filteredNotifications = React.useMemo(
+    () => filterNotifications(notifications, activeFilter),
+    [notifications, activeFilter],
+  );
+
+  const filterChipOptions = React.useMemo<FilterChipOption<NotificationFeedFilter>[]>(
+    () => [
+      { value: 'unread', label: 'Unread', count: counts.unread },
+      { value: 'all', label: 'All', count: counts.all },
+      { value: 'urgent_high', label: 'Urgent & High', count: counts.urgent_high },
+    ],
+    [counts],
+  );
+
+  const handleOpenEntity = React.useCallback(
+    (notification: NotificationRecord, href: string) => {
+      if (notification.read_at === null) {
+        markReadMutation.mutate(notification.id);
+      }
+      navigate(href);
+    },
+    [markReadMutation, navigate],
+  );
+
+  const handleMarkRead = React.useCallback(
+    (notificationId: string) => {
+      markReadMutation.mutate(notificationId);
+    },
+    [markReadMutation],
+  );
+
+  const handleDismiss = React.useCallback(
+    (notificationId: string) => {
+      dismissMutation.mutate(notificationId);
+    },
+    [dismissMutation],
+  );
+
+  const handleMarkAllRead = React.useCallback(() => {
+    if (counts.unread === 0 || markAllReadMutation.isPending) return;
+    markAllReadMutation.mutate();
+  }, [counts.unread, markAllReadMutation]);
+
+  const handleCheckOverdue = React.useCallback(() => {
+    if (syncOverdueMutation.isPending) return;
+    syncOverdueMutation.mutate({ silent: false });
+  }, [syncOverdueMutation]);
+
+  const handleSendNudge = React.useCallback(
+    async (payload: SendFounderNudgeInput) => {
+      await sendNudgeMutation.mutateAsync(payload);
+    },
+    [sendNudgeMutation],
+  );
+
+  const handleTogglePreference = React.useCallback(
+    (
+      key: NotificationPreferenceKey,
+      nextValue: boolean,
+      currentValues: NotificationPreferencesValues,
+    ) => {
+      upsertPreferencesMutation.mutate({
+        patch: { [key]: nextValue },
+        currentValues,
+      });
+    },
+    [upsertPreferencesMutation],
+  );
+
+  if (!organizationId || !userId) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          title="Notifications"
+          subtitle="Actionable alerts, founder nudges, and reminder preferences."
+        />
+        <CardListSkeleton rows={4} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Notifications"
+        subtitle="Actionable alerts, founder nudges, and reminder preferences."
+        badge={
+          counts.unread > 0 ? (
+            <StatusBadge
+              tone="solid"
+              label={`${counts.unread} unread`}
+              className="tabular-nums"
+            />
+          ) : undefined
+        }
+        actions={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {activeTab === 'feed' && counts.unread > 0 ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={markAllReadMutation.isPending}
+                onClick={handleMarkAllRead}
+                className="min-h-[44px]"
+              >
+                <CheckCheck className="h-4 w-4" aria-hidden="true" />
+                <span>{markAllReadMutation.isPending ? 'Marking…' : 'Mark all read'}</span>
+              </Button>
+            ) : null}
+
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setNudgeModalOpen(true)}
+              className="min-h-[44px]"
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              <span>Send nudge</span>
+            </Button>
+          </div>
+        }
+      />
+
+      {/* Primary module view switcher: Feed vs Preferences */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Notifications sections"
+          className="inline-flex rounded-full bg-secondary p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="notifications-tab-feed"
+            aria-selected={activeTab === 'feed'}
+            aria-controls="notifications-panel-feed"
+            onClick={() => setActiveTab('feed')}
+            className={cn(
+              'inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors duration-150 ease-brand',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              activeTab === 'feed'
+                ? 'bg-card text-foreground shadow-card'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Bell className="h-4 w-4" aria-hidden="true" />
+            <span>Feed</span>
+            {counts.unread > 0 ? (
+              <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold tabular-nums text-accent-foreground">
+                {counts.unread}
+              </span>
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="notifications-tab-preferences"
+            aria-selected={activeTab === 'preferences'}
+            aria-controls="notifications-panel-preferences"
+            onClick={() => setActiveTab('preferences')}
+            className={cn(
+              'inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors duration-150 ease-brand',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              activeTab === 'preferences'
+                ? 'bg-card text-foreground shadow-card'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            <span>Preferences</span>
+          </button>
+        </div>
+
+        {activeTab === 'feed' ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={syncOverdueMutation.isPending}
+            onClick={handleCheckOverdue}
+            className="min-h-[44px]"
+          >
+            <RefreshCw
+              className={cn(
+                'h-4 w-4',
+                syncOverdueMutation.isPending && 'animate-spin motion-reduce:animate-none',
+              )}
+              aria-hidden="true"
+            />
+            <span>
+              {syncOverdueMutation.isPending ? 'Checking reminders…' : 'Check overdue reminders'}
+            </span>
+          </Button>
+        ) : null}
+      </div>
+
+      {/* Feed Panel */}
+      {activeTab === 'feed' ? (
+        <section
+          id="notifications-panel-feed"
+          role="tabpanel"
+          aria-labelledby="notifications-tab-feed"
+          aria-live="polite"
+          className="space-y-4"
+        >
+          <FilterChips
+            options={filterChipOptions}
+            value={activeFilter}
+            onChange={setActiveFilter}
+            ariaLabel="Filter notifications"
+          />
+
+          {notificationsQuery.isLoading ? (
+            <CardListSkeleton rows={4} />
+          ) : notificationsQuery.isError ? (
+            <ErrorState
+              title="Unable to load notifications"
+              error={notificationsQuery.error}
+              onRetry={() => void notificationsQuery.refetch()}
+            />
+          ) : filteredNotifications.length === 0 ? (
+            activeFilter === 'unread' ? (
+              <EmptyState
+                icon={CheckCircle2}
+                iconTint="green"
+                title="You're all caught up"
+                description={
+                  counts.all > 0
+                    ? 'No unread notifications right now. Switch to All to review earlier alerts or run an overdue check.'
+                    : 'No unread alerts right now. Run an overdue check or send a quick nudge to your co-founder.'
+                }
+                action={
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {counts.all > 0 ? (
+                      <Button
+                        variant="tinted"
+                        onClick={() => setActiveFilter('all')}
+                        className="min-h-[44px]"
+                      >
+                        View all ({counts.all})
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant="secondary"
+                      disabled={syncOverdueMutation.isPending}
+                      onClick={handleCheckOverdue}
+                      className="min-h-[44px]"
+                    >
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                      <span>Check overdue reminders</span>
+                    </Button>
+                  </div>
+                }
+              />
+            ) : activeFilter === 'urgent_high' ? (
+              <EmptyState
+                icon={ShieldAlert}
+                iconTint="amber"
+                title="No urgent or high-priority alerts"
+                description="Critical escalations, overdue commitments, and high-priority nudges will appear here."
+                actionLabel="Check overdue reminders"
+                onAction={handleCheckOverdue}
+              />
+            ) : (
+              <EmptyState
+                icon={Bell}
+                iconTint="neutral"
+                title="No notifications yet"
+                description="Task assignments, overdue escalations, and founder nudges will show up here as your team works."
+                actionLabel="Send founder nudge"
+                onAction={() => setNudgeModalOpen(true)}
+              />
+            )
+          ) : (
+            <div className="space-y-3" role="feed" aria-label="Notifications feed">
+              {filteredNotifications.map((notification) => {
+                const isRowBusy =
+                  (markReadMutation.isPending && markReadMutation.variables === notification.id) ||
+                  (dismissMutation.isPending && dismissMutation.variables === notification.id);
+
+                return (
+                  <NotificationRow
+                    key={notification.id}
+                    notification={notification}
+                    onOpenEntity={handleOpenEntity}
+                    onMarkRead={handleMarkRead}
+                    onDismiss={handleDismiss}
+                    isBusy={isRowBusy}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </section>
+      ) : (
+        <section
+          id="notifications-panel-preferences"
+          role="tabpanel"
+          aria-labelledby="notifications-tab-preferences"
+        >
+          <NotificationPreferencesPanel
+            preferences={preferencesQuery.data}
+            isLoading={preferencesQuery.isLoading}
+            isError={preferencesQuery.isError}
+            error={preferencesQuery.error}
+            isSaving={upsertPreferencesMutation.isPending}
+            onRetry={() => void preferencesQuery.refetch()}
+            onToggle={handleTogglePreference}
+          />
+        </section>
+      )}
+
+      <SendNudgeModal
+        open={nudgeModalOpen}
+        onClose={() => setNudgeModalOpen(false)}
+        organizationId={organizationId}
+        currentUserId={userId}
+        orgMembers={orgMembers}
+        isSubmitting={sendNudgeMutation.isPending}
+        onSubmit={handleSendNudge}
+      />
+    </div>
+  );
+}

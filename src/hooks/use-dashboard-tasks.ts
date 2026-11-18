@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { queryKeys } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { dashboardKeys, logQueryError } from './use-dashboard-shared';
 
@@ -266,6 +267,8 @@ export function useDashboardUpcomingTasks(
 
 export interface CompleteTaskState {
   complete: (taskId: string) => void;
+  /** The single task id currently being completed, or null when idle. */
+  completingId: string | null;
   isCompleting: boolean;
   /** Inline copy shown near the Today list after a failed completion. */
   inlineError: string | null;
@@ -275,8 +278,8 @@ export interface CompleteTaskState {
 /**
  * Marks a Today task completed — optimistic with rollback. The update writes
  * `status`, `completed_at`, `updated_by` and `updated_at` (app-managed, no
- * trigger; audit F6). On settle the whole dashboard prefix is invalidated so
- * counts, banner and strips re-evaluate from fresh server truth.
+ * trigger; audit F6) and explicitly scopes by `organization_id`. On settle
+ * both dashboard and tasks caches invalidate from fresh server truth.
  */
 export function useDashboardCompleteTask(options: {
   organizationId: string | undefined;
@@ -286,10 +289,13 @@ export function useDashboardCompleteTask(options: {
   const { organizationId, userId, todayStartIso } = options;
   const queryClient = useQueryClient();
   const [inlineError, setInlineError] = useState<string | null>(null);
+  const [completingId, setCompletingId] = useState<string | null>(null);
 
   const mutation = useMutation({
     mutationFn: async (taskId: string) => {
-      if (!userId) throw new Error('User is not loaded yet.');
+      if (!organizationId || !userId) {
+        throw new Error('Workspace or user is not loaded yet.');
+      }
       const nowIso = new Date().toISOString();
       const { error } = await supabase
         .from('tasks')
@@ -299,51 +305,76 @@ export function useDashboardCompleteTask(options: {
           updated_by: userId,
           updated_at: nowIso,
         })
-        .eq('id', taskId);
+        .eq('id', taskId)
+        .eq('organization_id', organizationId);
       if (error) throw error;
     },
     onMutate: async (taskId: string) => {
-      const key = dashboardKeys.tasksToday(organizationId ?? 'unknown', todayStartIso);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<DashboardTasksPage>(key);
-      queryClient.setQueryData<DashboardTasksPage>(key, (old) =>
-        old
-          ? {
-              ...old,
-              tasks: old.tasks.map((task) =>
-                task.id === taskId
-                  ? {
-                      ...task,
-                      status: 'completed',
-                      completed_at: new Date().toISOString(),
-                      updated_by: userId ?? task.updated_by,
-                      updated_at: new Date().toISOString(),
-                    }
-                  : task,
-              ),
-            }
-          : old,
-      );
+      const orgKey = organizationId ?? 'unknown';
+      const todayKey = dashboardKeys.tasksToday(orgKey, todayStartIso);
+      const openCountKey = dashboardKeys.openTasksCount(orgKey);
+
+      setCompletingId(taskId);
       setInlineError(null);
-      return { previous };
+
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: todayKey }),
+        queryClient.cancelQueries({ queryKey: openCountKey }),
+      ]);
+
+      const previousToday = queryClient.getQueryData<DashboardTasksPage>(todayKey);
+      const previousOpenCount = queryClient.getQueryData<number>(openCountKey);
+
+      const nowIso = new Date().toISOString();
+      queryClient.setQueryData<DashboardTasksPage>(todayKey, (old) => {
+        if (!old) return old;
+        const foundOpen = old.tasks.some(
+          (task) => task.id === taskId && task.status !== 'completed' && task.status !== 'cancelled',
+        );
+        return {
+          ...old,
+          total:
+            foundOpen && old.total !== null ? Math.max(0, old.total - 1) : old.total,
+          tasks: old.tasks.map((task) =>
+            task.id === taskId
+              ? {
+                  ...task,
+                  status: 'completed',
+                  completed_at: nowIso,
+                  updated_by: userId ?? task.updated_by,
+                  updated_at: nowIso,
+                }
+              : task,
+          ),
+        };
+      });
+
+      if (typeof previousOpenCount === 'number') {
+        queryClient.setQueryData<number>(openCountKey, Math.max(0, previousOpenCount - 1));
+      }
+
+      return { previousToday, previousOpenCount, todayKey, openCountKey };
     },
     onError: (error: Error, _taskId: string, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData<DashboardTasksPage>(
-          dashboardKeys.tasksToday(organizationId ?? 'unknown', todayStartIso),
-          context.previous,
-        );
+      if (context?.previousToday !== undefined) {
+        queryClient.setQueryData<DashboardTasksPage>(context.todayKey, context.previousToday);
+      }
+      if (context?.previousOpenCount !== undefined) {
+        queryClient.setQueryData<number>(context.openCountKey, context.previousOpenCount);
       }
       logQueryError('complete-task', error);
       setInlineError("Couldn't mark the task complete — it's still open. Try again.");
     },
     onSettled: () => {
+      setCompletingId(null);
       void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all });
     },
   });
 
   return {
     complete: (taskId: string) => mutation.mutate(taskId),
+    completingId,
     isCompleting: mutation.isPending,
     inlineError,
     dismissInlineError: () => setInlineError(null),

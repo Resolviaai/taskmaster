@@ -131,9 +131,13 @@
 }
 
 @layer utilities {
-  /* Sage "Today's Focus" banner gradient (§2.4) */
+  /* Sage "Today's Focus" banner gradient (§2.4 + AA dark-forest contrast anchor) */
   .sage-banner {
-    background-image: linear-gradient(135deg, #a9c5a0 0%, #7ea878 100%);
+    background-image: linear-gradient(160deg, #b8d0b0 0%, #83ab7c 48%, #2a5239 100%);
+  }
+
+  .dark .sage-banner {
+    background-image: linear-gradient(160deg, #2b4d37 0%, #1d3b2a 55%, #12241a 100%);
   }
 
   /* Brand progress fill gradient (§2.4) */

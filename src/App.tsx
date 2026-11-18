@@ -1,39 +1,127 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { lazy } from 'react';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { Compass } from 'lucide-react';
+
+import { EmptyState } from '@/components/common';
+import { ErrorBoundary } from '@/components/common/error-boundary';
 import { AppShell } from '@/components/layout/app-shell';
 import { useSession } from '@/hooks/use-session';
 import { AuthPage } from '@/pages/auth';
 import { DashboardPage } from '@/pages/dashboard';
-import { PlaceholderPage } from '@/pages/placeholder';
-import { TokenPreview } from '@/pages/token-preview';
 import logoMark from '@/assets/brand/logo-mark.png';
+
+/* ========================================================================== */
+/* Route-Level Code Splitting (All 18 Modules + Settings + Token Preview)     */
+/* ========================================================================== */
+
+const TasksPage = lazy(() =>
+  import('@/features/tasks/pages/tasks-page').then((m) => ({ default: m.TasksPage })),
+);
+const ClientsPage = lazy(() =>
+  import('@/features/clients/pages/clients-page').then((m) => ({ default: m.ClientsPage })),
+);
+const ClientDetailPage = lazy(() =>
+  import('@/features/clients/pages/client-detail-page').then((m) => ({
+    default: m.ClientDetailPage,
+  })),
+);
+const FinancePage = lazy(() =>
+  import('@/features/finance/pages/finance-page').then((m) => ({ default: m.FinancePage })),
+);
+const ProjectsPage = lazy(() =>
+  import('@/features/projects/pages/projects-page').then((m) => ({ default: m.ProjectsPage })),
+);
+const ProjectDetailPage = lazy(() =>
+  import('@/features/projects/pages/project-detail-page').then((m) => ({
+    default: m.ProjectDetailPage,
+  })),
+);
+const InboxPage = lazy(() =>
+  import('@/features/inbox/pages/inbox-page').then((m) => ({ default: m.InboxPage })),
+);
+const WorkflowsPage = lazy(() =>
+  import('@/features/workflows/pages/workflows-page').then((m) => ({ default: m.WorkflowsPage })),
+);
+const EditorsPage = lazy(() =>
+  import('@/features/editors/pages/editors-page').then((m) => ({ default: m.EditorsPage })),
+);
+const ClientSharingPage = lazy(() =>
+  import('@/features/client-sharing/pages/client-sharing-page').then((m) => ({
+    default: m.ClientSharingPage,
+  })),
+);
+const NotificationsPage = lazy(() =>
+  import('@/features/notifications/pages/notifications-page').then((m) => ({
+    default: m.NotificationsPage,
+  })),
+);
+const ResourcesPage = lazy(() =>
+  import('@/features/resources/pages/resources-page').then((m) => ({ default: m.ResourcesPage })),
+);
+const VoiceNotesPage = lazy(() =>
+  import('@/features/voice-notes/pages/voice-notes-page').then((m) => ({
+    default: m.VoiceNotesPage,
+  })),
+);
+const MoneyGoalsPage = lazy(() =>
+  import('@/features/money-goals/pages/money-goals-page').then((m) => ({
+    default: m.MoneyGoalsPage,
+  })),
+);
+const VaultPage = lazy(() =>
+  import('@/features/vault/pages/vault-page').then((m) => ({ default: m.VaultPage })),
+);
+const KnowledgePage = lazy(() =>
+  import('@/features/knowledge/pages/knowledge-page').then((m) => ({ default: m.KnowledgePage })),
+);
+const KnowledgeDetailPage = lazy(() =>
+  import('@/features/knowledge/pages/knowledge-detail-page').then((m) => ({
+    default: m.KnowledgeDetailPage,
+  })),
+);
+const TeamPage = lazy(() =>
+  import('@/features/team/pages/team-page').then((m) => ({ default: m.TeamPage })),
+);
+const AvailabilityPage = lazy(() =>
+  import('@/features/availability/pages/availability-page').then((m) => ({
+    default: m.AvailabilityPage,
+  })),
+);
+const AiAssistantPage = lazy(() =>
+  import('@/features/assistant/pages/assistant-page').then((m) => ({
+    default: m.AiAssistantPage,
+  })),
+);
+const SettingsPage = lazy(() =>
+  import('@/features/settings/pages/settings-page').then((m) => ({ default: m.SettingsPage })),
+);
+const TokenPreview = lazy(() =>
+  import('@/pages/token-preview').then((m) => ({ default: m.TokenPreview })),
+);
+
+function NotFoundView() {
+  return (
+    <EmptyState
+      icon={Compass}
+      iconTint="neutral"
+      title="Page not found"
+      description="That link doesn't match an active module in Taskmaster."
+      action={
+        <Link
+          to="/"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-primary px-5 text-[14px] font-semibold text-primary-foreground shadow-card transition-all duration-150 ease-brand hover:shadow-float"
+        >
+          Back to Dashboard
+        </Link>
+      }
+    />
+  );
+}
 
 /**
  * App entry (docs/design/pages/auth.md §5): boot splash → auth page when
- * signed out → AppShell layout route when signed in.
- *
- * Routes follow DESIGN-SYSTEM §9 (owner-confirmed): Dashboard / Tasks /
- * Clients / Finance are the fixed slots; every "More" module is routed to a
- * placeholder until its wave lands (More itself is a bottom sheet inside the
- * shell, not a route).
+ * signed out → AppShell layout route with all 18 operational modules + Settings.
  */
-const MORE_MODULE_ROUTES = [
-  { path: '/projects', title: 'Projects', blurb: 'Active client work, delivery status and deadlines.' },
-  { path: '/editors', title: 'Editors', blurb: 'Editor roster, assignments and payables.' },
-  { path: '/workflows', title: 'Workflows', blurb: 'Reusable templates and their run instances.' },
-  { path: '/inbox', title: 'Shared Inbox', blurb: 'One inbox for every client conversation.' },
-  { path: '/resources', title: 'Saved Links & Resources', blurb: 'Team-wide links, docs and references.' },
-  { path: '/voice-notes', title: 'Voice Notes', blurb: 'Quick voice memos for the founders.' },
-  { path: '/client-sharing', title: 'Client Info-Sharing', blurb: 'What client info was shared, where and when.' },
-  { path: '/vault', title: 'Important Details Vault', blurb: 'Sensitive company credentials and key facts.' },
-  { path: '/money-goals', title: 'Money Goals', blurb: 'Company revenue targets and progress.' },
-  { path: '/team', title: 'Team', blurb: 'People, roles and availability overview.' },
-  { path: '/notifications', title: 'Notifications & Reminders', blurb: 'Everything that needs a response or a nudge.' },
-  { path: '/availability', title: 'Availability', blurb: 'Who is free, busy or away.' },
-  { path: '/knowledge', title: 'Knowledge / SOP Library', blurb: 'Standard operating procedures and how-tos.' },
-  { path: '/ai-assistant', title: 'AI Assistant', blurb: 'Ask, summarize and draft — permission-aware.' },
-  { path: '/settings', title: 'Settings', blurb: 'Workspace preferences and profile.' },
-] as const;
-
 export default function App() {
   const { loading, session } = useSession();
 
@@ -56,40 +144,56 @@ export default function App() {
   }
 
   if (!session) {
-    return <AuthPage />;
+    return (
+      <ErrorBoundary>
+        <AuthPage />
+      </ErrorBoundary>
+    );
   }
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<DashboardPage />} />
-          <Route
-            path="/tasks"
-            element={<PlaceholderPage title="Tasks" blurb="Kanban board over the seven task statuses." wave={2} />}
-          />
-          <Route
-            path="/clients"
-            element={<PlaceholderPage title="Clients" blurb="Client CRM with the status pipeline." wave={2} />}
-          />
-          <Route
-            path="/finance"
-            element={<PlaceholderPage title="Finance" blurb="Accounts, ledger and financial summaries." wave={2} />}
-          />
-          {MORE_MODULE_ROUTES.map((module) => (
-            <Route
-              key={module.path}
-              path={module.path}
-              element={<PlaceholderPage title={module.title} blurb={module.blurb} />}
-            />
-          ))}
-          <Route path="/design-tokens" element={<TokenPreview />} />
-          <Route
-            path="*"
-            element={<PlaceholderPage title="Page not found" blurb="That link doesn't match a module." />}
-          />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route index element={<DashboardPage />} />
+
+            {/* Wave 1 — Core Work & CRM */}
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/tasks/:id" element={<TasksPage />} />
+            <Route path="/clients" element={<ClientsPage />} />
+            <Route path="/clients/:id" element={<ClientDetailPage />} />
+            <Route path="/finance" element={<FinancePage />} />
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/projects/:id" element={<ProjectDetailPage />} />
+
+            {/* Wave 2 — Operations & Communication */}
+            <Route path="/inbox" element={<InboxPage />} />
+            <Route path="/workflows" element={<WorkflowsPage />} />
+            <Route path="/editors" element={<EditorsPage />} />
+            <Route path="/client-sharing" element={<ClientSharingPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+
+            {/* Wave 3 — Knowledge, Assets, Goals, Ops & AI */}
+            <Route path="/resources" element={<ResourcesPage />} />
+            <Route path="/voice-notes" element={<VoiceNotesPage />} />
+            <Route path="/money-goals" element={<MoneyGoalsPage />} />
+            <Route path="/vault" element={<VaultPage />} />
+            <Route path="/knowledge" element={<KnowledgePage />} />
+            <Route path="/knowledge/:id" element={<KnowledgeDetailPage />} />
+            <Route path="/team" element={<TeamPage />} />
+            <Route path="/availability" element={<AvailabilityPage />} />
+            <Route path="/ai-assistant" element={<AiAssistantPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+
+            {/* Internal design token reference */}
+            <Route path="/design-tokens" element={<TokenPreview />} />
+
+            {/* Fallback */}
+            <Route path="*" element={<NotFoundView />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

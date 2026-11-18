@@ -131,7 +131,14 @@ const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/design-tokens': 'Design tokens',
 };
 
-/** Route → topbar title, falling back to the product name. */
+/** Route → topbar title (handles nested detail routes like `/projects/:id`), falling back to the product name. */
 export function pageTitleFor(pathname: string): string {
-  return PAGE_TITLES[pathname] ?? 'Taskmaster';
+  const exact = PAGE_TITLES[pathname];
+  if (exact) return exact;
+  const firstSegment = pathname.split('/')[1];
+  if (firstSegment) {
+    const base = PAGE_TITLES[`/${firstSegment}`];
+    if (base) return base;
+  }
+  return 'Taskmaster';
 }

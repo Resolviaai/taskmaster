@@ -76,15 +76,15 @@ export function addDaysKey(dateKey: string, days: number): string {
 }
 
 /** Current hour (0–23) in `timeZone` — drives the time-aware greeting. */
-export function orgHourOfDay(timeZone: string): number {
+export function orgHourOfDay(timeZone: string, instant: Date = new Date()): number {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     hour: 'numeric',
-    hour12: false,
-  }).formatToParts(new Date());
+    hourCycle: 'h23',
+  }).formatToParts(instant);
   const hour = parts.find((part) => part.type === 'hour')?.value;
   const parsed = hour === undefined ? Number.NaN : Number(hour);
-  return Number.isFinite(parsed) ? parsed : 0;
+  return Number.isFinite(parsed) ? parsed % 24 : 0;
 }
 
 export interface DashboardDay {

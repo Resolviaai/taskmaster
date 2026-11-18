@@ -71,7 +71,7 @@ export function useDashboardActiveProjects(organizationId: string | undefined) {
   });
 }
 
-/** id → client display fields, for the monogram + client caption on rows. */
+/** id → client display fields (all non-deleted client statuses so active projects for prospect/paused clients still resolve). */
 export function useDashboardActiveClientNames(organizationId: string | undefined) {
   return useQuery<
     Array<{ id: string; name: string; company_name: string | null }>,
@@ -87,7 +87,6 @@ export function useDashboardActiveClientNames(organizationId: string | undefined
           .from('clients')
           .select('id,name,company_name')
           .eq('organization_id', organizationId)
-          .eq('status', 'active')
           .is('deleted_at', null);
         if (error) throw error;
         return (data ?? []) as Array<{ id: string; name: string; company_name: string | null }>;
