@@ -28,13 +28,11 @@ import {
 import { useMarkNotificationRead } from '@/features/notifications/hooks/use-notifications';
 import {
   hasOpenModalOrDialog,
-  layoutElementPeekSpot,
   MASCOT_PEEK_PREVIEW_EVENT,
-  pickNextMascotSpot,
-  scanVisibleAnchorCandidates,
+  pickNextMascotCorner,
+  type MascotCorner,
+  type MascotCornerSpec,
   type MascotPeekPreviewEventDetail,
-  type MascotSpotKind,
-  type MascotSpotLayout,
 } from './mascot-peek-spots';
 
 const POLL_INTERVAL_MS = 30_000;
@@ -127,39 +125,28 @@ function isPopupWorthyOnBoot(item: NotificationRow): boolean {
   );
 }
 
-function getViewportMetrics() {
-  if (typeof window === 'undefined') {
-    return { width: 1280, height: 800, isDesktop: true };
-  }
-  return {
-    width: window.innerWidth,
-    height: window.innerHeight,
-    isDesktop: window.innerWidth >= 768,
-  };
-}
-
-function peekAnimationClass(direction: MascotSpotLayout['peekDirection']): string {
-  switch (direction) {
-    case 'right':
-      return 'mascot-peek-right';
-    case 'left':
-      return 'mascot-peek-left';
-    case 'down':
-      return 'mascot-peek-down';
+function cornerPositionClasses(corner: MascotCorner): string {
+  switch (corner) {
+    case 'corner-bottom-left':
+      return 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-2.5 md:bottom-0 md:left-[274px]';
+    case 'corner-top-right':
+      return 'top-[calc(4.25rem+env(safe-area-inset-top))] right-2.5 md:top-[4.5rem] md:right-5';
+    case 'corner-top-left':
+      return 'top-[calc(4.25rem+env(safe-area-inset-top))] left-2.5 md:top-[4.5rem] md:left-[274px]';
+    case 'corner-bottom-right':
     default:
-      return 'mascot-peek-up';
+      return 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-2.5 md:bottom-0 md:right-5';
   }
 }
 
 /**
- * Playful Peeking Co-Founder Mascot Notification Center mounted inside `AppShell`.
+ * Playful Corner-Peeking Co-Founder Mascot Notification Center mounted inside `AppShell`.
  *
  * - Rohit always sees Adarsh's mascot; Adarsh always sees Rohit's mascot.
- * - Pops out from random spots around the live UI: peeking up from behind visible
- *   cards or buttons, leaning in from left/right screen edges, or popping up from
- *   viewport corners — with a comic thought bubble + trailing thought circles.
- * - Surfaces real live notifications (Realtime + 30s poll fallback) immediately,
- *   plus occasional gentle ambient co-founder check-ins and an on-demand preview trigger.
+ * - Pops out cleanly from one of the 4 screen corners using a single unified flex
+ *   container so the comic thought bubble NEVER overlaps or blocks the mascot.
+ * - Surfaces live notifications (Realtime + 30s poll) plus occasional ambient
+ *   co-founder check-ins and an on-demand preview trigger.
  */
 export function MascotNotificationCenter() {
   const navigate = useNavigate();
@@ -177,20 +164,19 @@ export function MascotNotificationCenter() {
   const storageKey = userId ? `taskmaster:mascot-notified:${userId}` : null;
   const seenIdsRef = React.useRef<Set<string>>(new Set());
   const initializedRef = React.useRef(false);
-  const lastSpotKindRef = React.useRef<MascotSpotKind | null>(null);
+  const lastCornerRef = React.useRef<MascotCorner | null>(null);
   const ambientIndexRef = React.useRef(0);
 
   const [queue, setQueue] = React.useState<NotificationRow[]>([]);
   const [ambient, setAmbient] = React.useState<AmbientThoughtItem | null>(null);
-  const [spot, setSpot] = React.useState<MascotSpotLayout | null>(null);
+  const [cornerSpec, setCornerSpec] = React.useState<MascotCornerSpec | null>(null);
   const [isHovered, setIsHovered] = React.useState(false);
 
-  // Reset per-user seen state when switching accounts.
   React.useEffect(() => {
     initializedRef.current = false;
     setQueue([]);
     setAmbient(null);
-    setSpot(null);
+    setCornerSpec(null);
     if (storageKey) {
       seenIdsRef.current = readSeenIds(storageKey);
     } else {
@@ -237,7 +223,6 @@ export function MascotNotificationCenter() {
     [storageKey],
   );
 
-  // Process polled notification snapshots.
   React.useEffect(() => {
     if (!notificationsQuery.data || !storageKey) return;
     const unread = notificationsQuery.data.filter((item) => item.read_at === null);
@@ -268,7 +253,6 @@ export function MascotNotificationCenter() {
     enqueueNotifications(unread);
   }, [notificationsQuery.data, storageKey, enqueueNotifications]);
 
-  // Realtime subscription for instant co-founder nudges & alerts.
   React.useEffect(() => {
     if (!organizationId || !userId) return;
 
@@ -306,15 +290,12 @@ export function MascotNotificationCenter() {
     [notificationsQuery.data],
   );
 
-  const pickFreshSpot = React.useCallback(() => {
-    const viewport = getViewportMetrics();
-    const candidates = scanVisibleAnchorCandidates();
-    const nextSpot = pickNextMascotSpot(candidates, viewport, lastSpotKindRef.current);
-    lastSpotKindRef.current = nextSpot.kind;
-    setSpot(nextSpot);
+  const pickFreshCorner = React.useCallback(() => {
+    const next = pickNextMascotCorner(lastCornerRef.current);
+    lastCornerRef.current = next.corner;
+    setCornerSpec(next);
   }, []);
 
-  // On-demand preview trigger (e.g. "Preview peek" button in Notifications).
   React.useEffect(() => {
     const onPreview = (event: Event) => {
       const detail = (event as CustomEvent<MascotPeekPreviewEventDetail | undefined>).detail;
@@ -336,7 +317,6 @@ export function MascotNotificationCenter() {
     return () => window.removeEventListener(MASCOT_PEEK_PREVIEW_EVENT, onPreview);
   }, []);
 
-  // Occasional playful ambient co-founder peeks between real notifications.
   React.useEffect(() => {
     if (!organizationId || !userId) return;
     if (queue.length > 0 || ambient || pathname === '/notifications') return;
@@ -368,7 +348,6 @@ export function MascotNotificationCenter() {
     return () => window.clearTimeout(timer);
   }, [organizationId, userId, queue.length, ambient, pathname, unreadCount]);
 
-  // Auto-duck ambient/preview peeks after ~8.5s (pauses while hovering).
   React.useEffect(() => {
     if (!ambient || isHovered) return;
     const timer = window.setTimeout(() => {
@@ -385,64 +364,15 @@ export function MascotNotificationCenter() {
       : ambient;
   const activeKey = activeNotification?.id ?? activeAmbient?.id ?? null;
 
-  // Pick a fresh random peeking spot each time a new notification/ambient thought activates or route changes.
   React.useEffect(() => {
     if (!activeKey) {
-      setSpot(null);
+      setCornerSpec(null);
       return;
     }
-    // Wait one animation frame so newly navigated route cards/buttons are painted before measuring.
-    const raf = window.requestAnimationFrame(() => {
-      pickFreshSpot();
-    });
-    return () => window.cancelAnimationFrame(raf);
-  }, [activeKey, pathname, pickFreshSpot]);
+    pickFreshCorner();
+  }, [activeKey, pickFreshCorner]);
 
-  // Keep element-anchored peeks glued smoothly to their card/button on scroll or resize.
-  React.useEffect(() => {
-    if (!spot?.anchorElement) return;
-    const anchorEl = spot.anchorElement;
-    const kind = spot.kind === 'button-peek' ? 'button-peek' : 'card-top';
-    const ratioX = spot.anchorRatioX ?? 0.78;
-    let rafId: number | null = null;
-
-    const syncPosition = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        if (!anchorEl.isConnected) {
-          pickFreshSpot();
-          return;
-        }
-        const rect = anchorEl.getBoundingClientRect();
-        const viewport = getViewportMetrics();
-        // If the anchored card scrolled off-screen, hop gracefully to another visible spot.
-        if (rect.top < 110 || rect.top > viewport.height - 90) {
-          pickFreshSpot();
-          return;
-        }
-        setSpot(
-          layoutElementPeekSpot(
-            kind,
-            { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
-            viewport,
-            ratioX,
-            anchorEl,
-          ),
-        );
-      });
-    };
-
-    window.addEventListener('scroll', syncPosition, { passive: true });
-    window.addEventListener('resize', syncPosition, { passive: true });
-    return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', syncPosition);
-      window.removeEventListener('resize', syncPosition);
-    };
-  }, [spot?.anchorElement, spot?.kind, spot?.anchorRatioX, pickFreshSpot]);
-
-  if (!activeKey || !spot) {
+  if (!activeKey || !cornerSpec) {
     return null;
   }
 
@@ -503,172 +433,179 @@ export function MascotNotificationCenter() {
     if (activeNotification) {
       handleOpen();
     } else {
-      // Clicking an ambient mascot playfully makes them hop to a new random hiding spot!
-      pickFreshSpot();
+      pickFreshCorner();
     }
   };
 
-  const mascotVisibleHeight = spot.mascotSize - spot.clipBottomPx;
+  const isMascotRight = cornerSpec.mascotSide === 'right';
+  const isBottom = cornerSpec.verticalEdge === 'bottom';
+  const dotBorderClass = isUrgent
+    ? 'border-pill-danger-text/40'
+    : 'border-green-600/25 dark:border-green-400/30';
 
-  // Thought-bubble dots positioned between the mascot's head and the comic cloud.
-  const dot1Left =
-    spot.bubbleSide === 'right'
-      ? Math.round(spot.mascotLeft + spot.mascotSize * 0.72)
-      : Math.round(spot.mascotLeft + spot.mascotSize * 0.14);
-  const dot2Left =
-    spot.bubbleSide === 'right'
-      ? Math.round(spot.bubbleLeft - 6)
-      : Math.round(spot.bubbleLeft + spot.bubbleWidth - 8);
-  const dot1Top = Math.round(spot.mascotTop + 14);
-  const dot2Top = Math.round(Math.min(spot.mascotTop + 4, spot.bubbleTop + 34));
+  const mascotElement = (
+    <button
+      type="button"
+      onClick={handleMascotClick}
+      aria-label={
+        isReal
+          ? `${coFounderName} peeking with notification: ${title}`
+          : `${coFounderName} peeking — tap to hop to another corner`
+      }
+      className={cn(
+        'pointer-events-auto relative shrink-0 cursor-pointer overflow-hidden border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        isBottom ? 'h-[76px] w-[84px] md:h-[94px] md:w-[106px]' : 'h-[84px] w-[84px] md:h-[104px] md:w-[104px]',
+        cornerSpec.peekDirection === 'up' ? 'mascot-peek-up' : 'mascot-peek-down',
+      )}
+    >
+      <img
+        src={mascotUrl(coFounder, pose)}
+        alt={`${coFounderName} mascot`}
+        className="mascot-bob pointer-events-none h-[84px] w-[84px] select-none object-contain drop-shadow-[0_6px_12px_rgba(23,42,30,0.24)] transition-transform duration-150 hover:scale-105 md:h-[106px] md:w-[106px]"
+      />
+    </button>
+  );
+
+  // Two cute comic thought-bubble dots stepping cleanly between mascot head and bubble (never overlapping!)
+  const thoughtDotsElement = (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'pointer-events-none flex w-5 shrink-0 flex-col justify-center gap-1.5',
+        isBottom ? 'mb-9 md:mb-11' : 'mt-5 md:mt-6',
+        isMascotRight ? 'items-start' : 'items-end',
+      )}
+    >
+      <span
+        className={cn(
+          'thought-dot-2 h-3.5 w-3.5 rounded-full border bg-card shadow-card',
+          dotBorderClass,
+        )}
+      />
+      <span
+        className={cn(
+          'thought-dot-1 h-2 w-2 rounded-full border bg-card shadow-card',
+          dotBorderClass,
+          isMascotRight ? 'self-end' : 'self-start',
+        )}
+      />
+    </div>
+  );
+
+  const bubbleElement = (
+    <div
+      className={cn(
+        'thought-bubble-pop pointer-events-auto min-w-0 flex-1 rounded-[22px] border bg-card px-3.5 py-2.5 text-card-foreground shadow-float',
+        'max-w-[238px] md:max-w-[268px]',
+        isBottom ? 'mb-5 md:mb-6' : 'mt-1',
+        isUrgent
+          ? 'border-pill-danger-text/45 ring-2 ring-pill-danger-text/15'
+          : 'border-green-600/20 dark:border-green-400/25',
+      )}
+    >
+      <div className="flex items-start justify-between gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 pt-0.5">
+          <span className="truncate text-[11px] font-bold uppercase tracking-wide text-green-700 dark:text-green-300">
+            {coFounderName}
+          </span>
+          {activeNotification ? (
+            <StatusBadge
+              domain="notification_priority"
+              status={activeNotification.priority}
+              className="px-1.5 py-0 text-[10px]"
+            />
+          ) : typeMeta ? (
+            <span className="text-[11px] text-muted-foreground">{typeMeta.label}</span>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label="Dismiss thought bubble"
+          className="-mr-1.5 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <p className="mt-0.5 line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
+        {title}
+      </p>
+
+      {body ? (
+        <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted-foreground">
+          {body}
+        </p>
+      ) : null}
+
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {href ? (
+          <button
+            type="button"
+            onClick={handleOpen}
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[11.5px] font-semibold text-primary-foreground shadow-sm transition-transform hover:opacity-95 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span>{actionLabel}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        ) : null}
+
+        {isReal ? (
+          <button
+            type="button"
+            onClick={handleGotIt}
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-[11.5px] font-semibold text-secondary-foreground transition-colors hover:bg-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Got it</span>
+          </button>
+        ) : null}
+
+        {remainingCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              setQueue([]);
+              navigate('/notifications');
+            }}
+            className="ml-auto inline-flex min-h-[32px] items-center rounded-full px-2 text-[11px] font-semibold text-green-700 hover:underline dark:text-green-300"
+          >
+            +{remainingCount} more
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
 
   return (
-    <div
-      key={activeKey}
+    <aside
+      key={`${activeKey}-${cornerSpec.corner}`}
       data-mascot-popup="true"
       role="status"
       aria-live={isUrgent ? 'assertive' : 'polite'}
       aria-label={`${coFounderName} thought notification: ${title}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
+      className={cn(
+        'pointer-events-none fixed z-40 flex max-w-[calc(100vw-20px)] gap-1.5',
+        isBottom ? 'items-end' : 'items-start',
+        cornerPositionClasses(cornerSpec.corner),
+      )}
     >
-      {/* 1. Peeking Co-Founder Mascot (clipped cleanly at card/button/edge boundary) */}
-      <button
-        type="button"
-        onClick={handleMascotClick}
-        aria-label={
-          isReal
-            ? `${coFounderName} peeking with notification: ${title}`
-            : `${coFounderName} peeking — tap to hop to another spot`
-        }
-        style={{
-          left: `${spot.mascotLeft}px`,
-          top: `${spot.mascotTop}px`,
-          width: `${spot.mascotSize}px`,
-          height: `${mascotVisibleHeight}px`,
-        }}
-        className={cn(
-          'pointer-events-auto fixed cursor-pointer overflow-hidden border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          peekAnimationClass(spot.peekDirection),
-        )}
-      >
-        <img
-          src={mascotUrl(coFounder, pose)}
-          alt={`${coFounderName} mascot`}
-          style={{
-            width: `${spot.mascotSize}px`,
-            height: `${spot.mascotSize}px`,
-          }}
-          className="mascot-bob pointer-events-none select-none object-contain drop-shadow-[0_6px_12px_rgba(23,42,30,0.24)] transition-transform duration-150 hover:scale-105"
-        />
-      </button>
-
-      {/* 2. Two cute comic thought-bubble trailing circles */}
-      <span
-        aria-hidden="true"
-        style={{ left: `${dot1Left}px`, top: `${dot1Top}px` }}
-        className={cn(
-          'thought-dot-1 pointer-events-none fixed h-2.5 w-2.5 rounded-full border bg-card shadow-card',
-          isUrgent ? 'border-pill-danger-text/40' : 'border-green-600/25 dark:border-green-400/30',
-        )}
-      />
-      <span
-        aria-hidden="true"
-        style={{ left: `${dot2Left}px`, top: `${dot2Top}px` }}
-        className={cn(
-          'thought-dot-2 pointer-events-none fixed h-4 w-4 rounded-full border bg-card shadow-card',
-          isUrgent ? 'border-pill-danger-text/40' : 'border-green-600/25 dark:border-green-400/30',
-        )}
-      />
-
-      {/* 3. Comic Thought Bubble */}
-      <div
-        style={{
-          left: `${spot.bubbleLeft}px`,
-          top: `${spot.bubbleTop}px`,
-          width: `${spot.bubbleWidth}px`,
-        }}
-        className={cn(
-          'thought-bubble-pop pointer-events-auto fixed rounded-[22px] border bg-card px-3.5 py-2.5 text-card-foreground shadow-float',
-          isUrgent
-            ? 'border-pill-danger-text/45 ring-2 ring-pill-danger-text/15'
-            : 'border-green-600/20 dark:border-green-400/25',
-        )}
-      >
-        <div className="flex items-start justify-between gap-1.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5 pt-0.5">
-            <span className="truncate text-[11px] font-bold uppercase tracking-wide text-green-700 dark:text-green-300">
-              {coFounderName}
-            </span>
-            {activeNotification ? (
-              <StatusBadge
-                domain="notification_priority"
-                status={activeNotification.priority}
-                className="px-1.5 py-0 text-[10px]"
-              />
-            ) : typeMeta ? (
-              <span className="text-[11px] text-muted-foreground">{typeMeta.label}</span>
-            ) : null}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="Dismiss thought bubble"
-            className="-mr-1.5 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
-
-        <p className="mt-0.5 line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
-          {title}
-        </p>
-
-        {body ? (
-          <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted-foreground">
-            {body}
-          </p>
-        ) : null}
-
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {href ? (
-            <button
-              type="button"
-              onClick={handleOpen}
-              className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[11.5px] font-semibold text-primary-foreground shadow-sm transition-transform hover:opacity-95 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span>{actionLabel}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          ) : null}
-
-          {isReal ? (
-            <button
-              type="button"
-              onClick={handleGotIt}
-              className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-[11.5px] font-semibold text-secondary-foreground transition-colors hover:bg-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Got it</span>
-            </button>
-          ) : null}
-
-          {remainingCount > 0 ? (
-            <button
-              type="button"
-              onClick={() => {
-                setQueue([]);
-                navigate('/notifications');
-              }}
-              className="ml-auto inline-flex min-h-[32px] items-center rounded-full px-2 text-[11px] font-semibold text-green-700 hover:underline dark:text-green-300"
-            >
-              +{remainingCount} more
-            </button>
-          ) : null}
-        </div>
-      </div>
-    </div>
+      {isMascotRight ? (
+        <>
+          {bubbleElement}
+          {thoughtDotsElement}
+          {mascotElement}
+        </>
+      ) : (
+        <>
+          {mascotElement}
+          {thoughtDotsElement}
+          {bubbleElement}
+        </>
+      )}
+    </aside>
   );
 }
