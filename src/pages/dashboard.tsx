@@ -57,7 +57,7 @@ import {
   type DashboardTasksSection,
 } from '@/hooks/use-dashboard-tasks';
 import { formatInr, formatMoneySrLabel, initialsOf } from '@/lib/format';
-import { mascotUrl, type Founder, type PoseSlug } from '@/lib/mascots';
+import { mascotUrl, resolveFounderIdentity, type Founder, type PoseSlug } from '@/lib/mascots';
 import { TASK_TYPE_META } from '@/schemas/enums';
 import { useUiStore } from '@/stores/ui-store';
 
@@ -137,16 +137,6 @@ function capitalize(value: string): string {
 function firstNameOf(name: string | null, email: string | null): string {
   const source = name?.trim() || email?.split('@')[0] || '';
   return source.split(/\s+/)[0] ?? '';
-}
-
-/**
- * Mascot pick — presentation-only: matches the signed-in founder's own asset
- * set by name (the two mascot folders are the two product founders; auth
- * page precedent uses a fixed default). No access logic is involved.
- */
-function founderFor(fullName: string | null | undefined): Founder {
-  const value = (fullName ?? '').toLowerCase();
-  return value.includes('adarsh') ? 'adarsh' : 'rohit';
 }
 
 /** '13 Nov' for a date-only column value (payment_date), UTC-safe. */
@@ -1204,7 +1194,7 @@ export function DashboardPage() {
     firstName.length > 0 ? `, ${firstName}` : ''
   }`;
 
-  const founder = founderFor(profile?.full_name);
+  const founder = resolveFounderIdentity(profile?.full_name, user?.email);
   const overdueCount = overdue.data ?? 0;
 
   // Fresh workspace: every section confirmed empty/successful (spec §7).

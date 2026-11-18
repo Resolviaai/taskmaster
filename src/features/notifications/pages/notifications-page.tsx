@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Bell,
   CheckCheck,
-  CheckCircle2,
   RefreshCw,
   Send,
   ShieldAlert,
@@ -21,6 +20,12 @@ import {
 } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/hooks/use-session';
+import {
+  coFounderOf,
+  founderMascotLabel,
+  mascotUrl,
+  resolveFounderIdentity,
+} from '@/lib/mascots';
 import { cn } from '@/lib/utils';
 import {
   computeNotificationCounts,
@@ -57,6 +62,9 @@ export function NotificationsPage() {
   const organizationId = organization?.id;
   const userId = user?.id;
   const senderName = profile?.full_name ?? user?.email ?? null;
+  const currentFounder = resolveFounderIdentity(profile?.full_name, user?.email);
+  const coFounderMascot = coFounderOf(currentFounder);
+  const coFounderName = founderMascotLabel(coFounderMascot);
 
   const urlTab: NotificationTab =
     searchParams.get('tab') === 'preferences' ? 'preferences' : 'feed';
@@ -335,38 +343,41 @@ export function NotificationsPage() {
             />
           ) : filteredNotifications.length === 0 ? (
             activeFilter === 'unread' ? (
-              <EmptyState
-                icon={CheckCircle2}
-                iconTint="green"
-                title="You're all caught up"
-                description={
-                  counts.all > 0
-                    ? 'No unread notifications right now. Switch to All to review earlier alerts or run an overdue check.'
-                    : 'No unread alerts right now. Run an overdue check or send a quick nudge to your co-founder.'
-                }
-                action={
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    {counts.all > 0 ? (
-                      <Button
-                        variant="tinted"
-                        onClick={() => setActiveFilter('all')}
-                        className="min-h-[44px]"
-                      >
-                        View all ({counts.all})
-                      </Button>
-                    ) : null}
+              <div className="max-w-4xl rounded-md bg-card p-6 text-center shadow-card sm:p-8">
+                <div className="mx-auto flex h-24 w-24 items-end justify-center overflow-hidden rounded-full bg-accent">
+                  <img
+                    src={mascotUrl(coFounderMascot, '11-happy-done')}
+                    alt={`${coFounderName} mascot`}
+                    className="h-24 w-24 select-none object-contain drop-shadow-sm"
+                  />
+                </div>
+                <h2 className="mt-4 text-h2 text-foreground">You're all caught up</h2>
+                <p className="mx-auto mt-1.5 max-w-md text-meta text-muted-foreground">
+                  {counts.all > 0
+                    ? `No unread alerts from ${coFounderName} or the workspace right now. Switch to All to review earlier alerts.`
+                    : `No unread alerts right now. Run an overdue check or send a quick nudge to ${coFounderName}.`}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                  {counts.all > 0 ? (
                     <Button
-                      variant="secondary"
-                      disabled={syncOverdueMutation.isPending}
-                      onClick={handleCheckOverdue}
+                      variant="tinted"
+                      onClick={() => setActiveFilter('all')}
                       className="min-h-[44px]"
                     >
-                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                      <span>Check overdue reminders</span>
+                      View all ({counts.all})
                     </Button>
-                  </div>
-                }
-              />
+                  ) : null}
+                  <Button
+                    variant="secondary"
+                    disabled={syncOverdueMutation.isPending}
+                    onClick={handleCheckOverdue}
+                    className="min-h-[44px]"
+                  >
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                    <span>Check overdue reminders</span>
+                  </Button>
+                </div>
+              </div>
             ) : activeFilter === 'urgent_high' ? (
               <EmptyState
                 icon={ShieldAlert}
@@ -397,6 +408,7 @@ export function NotificationsPage() {
                   <NotificationRow
                     key={notification.id}
                     notification={notification}
+                    mascotFounder={coFounderMascot}
                     onOpenEntity={handleOpenEntity}
                     onMarkRead={handleMarkRead}
                     onDismiss={handleDismiss}
@@ -430,6 +442,7 @@ export function NotificationsPage() {
         onClose={() => setNudgeModalOpen(false)}
         organizationId={organizationId}
         currentUserId={userId}
+        senderFounder={currentFounder}
         orgMembers={orgMembers}
         isSubmitting={sendNudgeMutation.isPending}
         onSubmit={handleSendNudge}

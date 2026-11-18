@@ -5,7 +5,14 @@ import { ModalSheet } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { ProfileRow } from '@/hooks/use-session';
-import { initialsOf } from '@/lib/format';
+import {
+  coFounderOf,
+  founderMascotLabel,
+  mascotUrl,
+  poseForNotification,
+  resolveFounderIdentity,
+  type Founder,
+} from '@/lib/mascots';
 import { cn } from '@/lib/utils';
 import type { NotificationPriority } from '@/schemas/enums';
 import {
@@ -22,6 +29,7 @@ export interface SendNudgeModalProps {
   onClose: () => void;
   organizationId: string | undefined;
   currentUserId: string | undefined;
+  senderFounder: Founder;
   orgMembers: readonly ProfileRow[];
   isSubmitting: boolean;
   onSubmit: (payload: SendFounderNudgeInput) => Promise<void>;
@@ -58,6 +66,7 @@ export function SendNudgeModal({
   onClose,
   organizationId,
   currentUserId,
+  senderFounder,
   orgMembers,
   isSubmitting,
   onSubmit,
@@ -196,6 +205,7 @@ export function SendNudgeModal({
                 const isSelected = recipientUserId === member.id;
                 const isSelf = member.id === currentUserId;
                 const label = member.full_name?.trim() || member.email || 'Founder';
+                const memberFounder = resolveFounderIdentity(member.full_name, member.email);
 
                 return (
                   <button
@@ -212,8 +222,13 @@ export function SendNudgeModal({
                         : 'border-border bg-card text-foreground hover:bg-secondary',
                     )}
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-900 text-caption font-semibold text-white dark:bg-green-700">
-                      {initialsOf(member.full_name, member.email)}
+                    <span className="flex h-10 w-10 shrink-0 items-end justify-center overflow-hidden rounded-sm bg-secondary">
+                      <img
+                        src={mascotUrl(memberFounder, '01-wave')}
+                        alt=""
+                        aria-hidden="true"
+                        className="h-10 w-10 select-none object-contain"
+                      />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-semibold leading-tight">
@@ -318,6 +333,50 @@ export function SendNudgeModal({
               );
             })}
           </div>
+
+          {/* Live mascot notification preview — shows exact mascot the recipient will see */}
+          {(() => {
+            const selectedMember = orgMembers.find((m) => m.id === recipientUserId);
+            const isSelfSelected = recipientUserId === currentUserId;
+            const recipientFounder = selectedMember
+              ? resolveFounderIdentity(selectedMember.full_name, selectedMember.email)
+              : coFounderOf(senderFounder);
+            const shownMascot = coFounderOf(recipientFounder);
+            const previewPose = poseForNotification('nudge', priority);
+            const recipientName = founderMascotLabel(recipientFounder);
+            const mascotOwnerName = founderMascotLabel(shownMascot);
+
+            return (
+              <div className="mt-3 flex items-center gap-3 rounded-md bg-secondary/70 p-3">
+                <div
+                  className={cn(
+                    'flex h-12 w-12 shrink-0 items-end justify-center overflow-hidden rounded-sm',
+                    priority === 'urgent'
+                      ? 'bg-pill-danger'
+                      : priority === 'high'
+                        ? 'bg-pill-warn'
+                        : 'bg-accent',
+                  )}
+                >
+                  <img
+                    src={mascotUrl(shownMascot, previewPose)}
+                    alt={`${mascotOwnerName} mascot preview`}
+                    className="h-12 w-12 select-none object-contain"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] font-semibold text-foreground">
+                    {isSelfSelected
+                      ? `You'll see ${mascotOwnerName}'s mascot`
+                      : `${recipientName} will see your (${mascotOwnerName}) mascot`}
+                  </p>
+                  <p className="truncate text-[12px] text-muted-foreground">
+                    {title.trim() || 'Pops up live with your headline and urgency pose.'}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Optional entity link */}

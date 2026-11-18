@@ -18,7 +18,12 @@ import {
 
 import { StatusBadge } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { IconTile } from '@/components/ui/icon-tile';
+import {
+  founderMascotLabel,
+  mascotUrl,
+  poseForNotification,
+  type Founder,
+} from '@/lib/mascots';
 import { cn } from '@/lib/utils';
 import {
   formatRelativeTimestamp,
@@ -45,22 +50,41 @@ const NOTIFICATION_ICONS: Readonly<Record<NotificationIconKey, LucideIcon>> = {
 
 export interface NotificationRowProps {
   notification: NotificationRecord;
+  /** Co-founder mascot shown on notifications (Rohit sees Adarsh; Adarsh sees Rohit). */
+  mascotFounder: Founder;
   onOpenEntity: (notification: NotificationRecord, href: string) => void;
   onMarkRead: (notificationId: string) => void;
   onDismiss: (notificationId: string) => void;
   isBusy?: boolean;
 }
 
+const TINT_BG: Readonly<Record<'green' | 'amber' | 'teal' | 'red' | 'neutral', string>> = {
+  green: 'bg-accent',
+  amber: 'bg-pill-warn',
+  teal: 'bg-pill-info',
+  red: 'bg-pill-danger',
+  neutral: 'bg-secondary',
+};
+
+const TINT_ICON: Readonly<Record<'green' | 'amber' | 'teal' | 'red' | 'neutral', string>> = {
+  green: 'text-green-800 dark:text-green-300',
+  amber: 'text-pill-warn-text',
+  teal: 'text-pill-info-text',
+  red: 'text-pill-danger-text',
+  neutral: 'text-muted-foreground',
+};
+
 /**
  * Single actionable notification row (DESIGN-SYSTEM.md §7–§8):
- * - Tinted IconTile by notification type
- * - Unread indicator dot + calm surface emphasis
+ * - Co-founder mascot portrait in expressive pose by notification type & urgency
+ * - Subtle type micro-badge + unread indicator dot
  * - Priority pill via `StatusBadge` (`notification_priority` domain)
  * - Relative timestamp (`tabular-nums`)
  * - Deep-link CTA, single Mark read, and Dismiss (all ≥ 44px touch targets)
  */
 export function NotificationRow({
   notification,
+  mascotFounder,
   onOpenEntity,
   onMarkRead,
   onDismiss,
@@ -72,24 +96,45 @@ export function NotificationRow({
   const href = resolveNotificationHref(notification.entity_type, notification.entity_id);
   const entityActionLabel = getNotificationEntityActionLabel(notification.entity_type);
   const relativeTime = formatRelativeTimestamp(notification.created_at);
+  const mascotPose = poseForNotification(notification.type, notification.priority);
+  const mascotName = founderMascotLabel(mascotFounder);
 
   return (
     <article
       aria-label={`${isUnread ? 'Unread notification: ' : ''}${notification.title}`}
       className={cn(
-        'group relative flex flex-col gap-3 rounded-md bg-card p-4 shadow-card transition-all duration-150 ease-brand hover:shadow-float dark:border dark:border-border',
+        'group relative flex flex-col gap-3 rounded-md bg-card p-4 shadow-card transition-all duration-150 ease-brand hover:shadow-float',
         isUnread && 'ring-1 ring-green-500/25 dark:ring-green-400/25',
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3.5">
         <div className="relative shrink-0 pt-0.5">
-          <IconTile tint={typeMeta.tint} size="md">
-            <Icon className="h-5 w-5" aria-hidden="true" />
-          </IconTile>
+          <div
+            className={cn(
+              'flex h-14 w-14 items-end justify-center overflow-hidden rounded-md',
+              TINT_BG[typeMeta.tint],
+            )}
+          >
+            <img
+              src={mascotUrl(mascotFounder, mascotPose)}
+              alt={`${mascotName} mascot`}
+              loading="lazy"
+              className="h-14 w-14 select-none object-contain drop-shadow-sm"
+            />
+          </div>
+          <span
+            aria-hidden="true"
+            className={cn(
+              'absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-card shadow-card ring-1 ring-border',
+              TINT_ICON[typeMeta.tint],
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" />
+          </span>
           {isUnread ? (
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-green-600 ring-2 ring-card dark:bg-green-400"
+              className="absolute -left-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-green-600 ring-2 ring-card dark:bg-green-400"
             />
           ) : null}
         </div>

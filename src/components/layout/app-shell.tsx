@@ -4,6 +4,7 @@ import { WifiOff } from 'lucide-react';
 
 import { DetailSkeleton } from '@/components/common';
 import { ErrorBoundary } from '@/components/common/error-boundary';
+import { MascotNotificationCenter } from '@/features/notifications/components/mascot-notification-popup';
 import { CommandPalette } from '@/features/search';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
@@ -82,6 +83,7 @@ export function AppShell() {
         </main>
       </div>
 
+      <MascotNotificationCenter />
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
       <MobileTabBar />
       <QuickAddFab />
