@@ -187,10 +187,29 @@ export function AuthPage() {
 
     if (values.mode === 'signin') {
       try {
-        const { error } = await supabase.auth.signInWithPassword({
+        let { error } = await supabase.auth.signInWithPassword({
           email: normalizedEmail,
           password: values.password,
         });
+
+        // Mobile retry: if invalid credentials and password had accidental leading/trailing spaces
+        if (
+          error &&
+          (error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message))
+        ) {
+          const trimmedPassword = values.password.trim();
+          if (trimmedPassword !== values.password) {
+            const retryRes = await supabase.auth.signInWithPassword({
+              email: normalizedEmail,
+              password: trimmedPassword,
+            });
+            if (!retryRes.error) {
+              return;
+            }
+            error = retryRes.error;
+          }
+        }
+
         if (error) {
           console.error('[auth] signIn rejected:', {
             code: error.code ?? 'unknown',
@@ -235,6 +254,15 @@ export function AuthPage() {
           message: error.message,
         });
         setServerError(SIGN_UP_FALLBACK);
+        return;
+      }
+
+      // Supabase GoTrue returns empty identities if user already exists
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        switchMode('signin');
+        setServerNotice(
+          'This founder account is already registered. Please sign in with your password below.',
+        );
         return;
       }
 

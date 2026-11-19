@@ -105,9 +105,37 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           : ((profileResult.data as ProfileRow | null) ?? null);
         const membership = membershipResult.error ? null : (membershipResult.data ?? null);
         const rawOrg = membership?.organizations ?? null;
-        const nextOrg: OrganizationRow | null = Array.isArray(rawOrg)
+        let nextOrg: OrganizationRow | null = Array.isArray(rawOrg)
           ? ((rawOrg[0] as OrganizationRow | undefined) ?? null)
           : (rawOrg as OrganizationRow | null);
+
+        // Auto-heal orphaned founder accounts if RPC is available
+        if (!nextOrg && attempt === 1 && targetUserId) {
+          try {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const { data: repairData, error: repairError } = await (supabase.rpc as any)(
+              'ensure_founder_membership',
+            );
+            if (!repairError && (repairData as { success?: boolean })?.success) {
+              const retryMembership = await supabase
+                .from('organization_members')
+                .select('organization_id,status,organizations(*)')
+                .eq('user_id', targetUserId)
+                .eq('status', 'active')
+                .limit(1)
+                .maybeSingle();
+
+              if (!retryMembership.error && retryMembership.data) {
+                const retryRawOrg = retryMembership.data.organizations ?? null;
+                nextOrg = Array.isArray(retryRawOrg)
+                  ? ((retryRawOrg[0] as OrganizationRow | undefined) ?? null)
+                  : (retryRawOrg as OrganizationRow | null);
+              }
+            }
+          } catch {
+            // Best effort; silently continue if RPC is not present yet
+          }
+        }
 
         if (profileResult.error) {
           console.error('[session-provider] profile fetch failed:', profileResult.error.message);

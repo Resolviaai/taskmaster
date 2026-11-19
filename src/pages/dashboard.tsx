@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 
 import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { IconTile, type IconTileProps } from '@/components/ui/icon-tile';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/hooks/use-session';
@@ -1133,24 +1134,35 @@ function OnboardingCard({ organizationName }: { organizationName: string }) {
 
 /** Honest edge state when the session has no linked organization. */
 function WorkspaceUnavailable({ onSignOut }: { onSignOut: () => void }) {
+  const { user, refreshProfile } = useSession();
+  const [retrying, setRetrying] = useState(false);
+
+  const handleRetry = async () => {
+    setRetrying(true);
+    try {
+      await refreshProfile();
+    } finally {
+      setRetrying(false);
+    }
+  };
+
   return (
     <div className="flex min-h-[60vh] items-center justify-center py-10">
       <div className="w-full max-w-md rounded-md bg-card p-6 text-center shadow-card">
-        <IconTile tint="red" size="md" className="mx-auto">
+        <IconTile tint="amber" size="md" className="mx-auto">
           <AlertCircle className="h-6 w-6" aria-hidden="true" />
         </IconTile>
-        <h1 className="mt-4 text-h2 text-foreground">Workspace unavailable</h1>
+        <h1 className="mt-4 text-h2 text-foreground">Workspace linking pending</h1>
         <p className="mt-2 text-meta text-muted-foreground">
-          Your account isn’t linked to a company workspace right now. Try signing in again.
+          Authenticated as <strong className="text-foreground">{user?.email}</strong>. This founder account is awaiting activation in the Resolvia workspace.
         </p>
-        <div className="mt-5 flex justify-center">
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex min-h-[44px] items-center rounded-full border border-border bg-card px-5 text-body font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <Button variant="primary" onClick={handleRetry} disabled={retrying}>
+            {retrying ? 'Checking…' : 'Check again'}
+          </Button>
+          <Button variant="secondary" onClick={onSignOut}>
             Sign out
-          </button>
+          </Button>
         </div>
       </div>
     </div>
