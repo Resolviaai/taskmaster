@@ -26,7 +26,7 @@ export function Sidebar() {
         <img src={logoDark} alt="Taskmaster" className="hidden h-8 w-auto dark:block" />
       </div>
 
-      <nav aria-label="Primary" className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Primary" className="min-h-0 flex-1 overflow-y-auto px-3 py-4 subtle-scroll">
         {NAV_GROUPS.map((group) => (
           <div key={group.label} className="mb-5 last:mb-0">
             <p className="mb-1 px-3 text-caption text-faint">{group.label}</p>
