@@ -18,8 +18,9 @@ export interface FilterChipsProps<T extends string = string> {
    * Visual tone for active chips:
    * - `lime` (default): matches reference-four-screens.jpeg (`#C9E97E` + `#1D3B2A`)
    * - `accent`: soft green-100 / green-800 tint
+   * - `primary`: solid brand primary anchor (`#1D3B2A` light / `#2B7A44` dark)
    */
-  activeTone?: 'lime' | 'accent';
+  activeTone?: 'lime' | 'accent' | 'primary';
   className?: string;
 }
 
@@ -36,9 +37,11 @@ export function FilterChips<T extends string = string>({
   className,
 }: FilterChipsProps<T>) {
   const activeClass =
-    activeTone === 'lime'
-      ? 'bg-lime-300 text-green-900 shadow-card dark:bg-lime-300/20 dark:text-lime-300'
-      : 'bg-accent text-accent-foreground shadow-card';
+    activeTone === 'primary'
+      ? 'bg-primary text-primary-foreground shadow-card font-semibold'
+      : activeTone === 'lime'
+        ? 'bg-lime-300 text-green-900 shadow-card dark:bg-primary dark:text-primary-foreground dark:shadow-brand font-semibold'
+        : 'bg-accent text-accent-foreground border border-accent/40 shadow-sm font-semibold';
 
   return (
     <div
@@ -59,17 +62,17 @@ export function FilterChips<T extends string = string>({
             disabled={option.disabled}
             onClick={() => onChange(option.value)}
             className={cn(
-              'inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-colors duration-150 ease-brand motion-reduce:transition-none',
+              'inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-all duration-150 ease-brand active:scale-[0.98] motion-reduce:transition-none',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
               'disabled:cursor-not-allowed disabled:opacity-50',
               isActive
                 ? activeClass
-                : 'bg-secondary text-muted-foreground hover:text-foreground',
+                : 'border border-border/60 bg-secondary/70 text-muted-foreground hover:border-border hover:bg-secondary hover:text-foreground',
             )}
           >
             <span>{option.label}</span>
             {typeof option.count === 'number' ? (
-              <span className="ml-1 tabular-nums opacity-80">({option.count})</span>
+              <span className="ml-1.5 font-mono text-[11px] tabular-nums opacity-90">({option.count})</span>
             ) : null}
           </button>
         );

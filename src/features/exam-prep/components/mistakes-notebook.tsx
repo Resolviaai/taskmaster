@@ -78,25 +78,25 @@ export function MistakesNotebook({
     <div className="space-y-4">
       {/* Top Banner & KPI cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-md bg-card p-3.5 border border-border">
+        <div className="rounded-md bg-card p-3.5 border border-border/70 dark:border-white/10 shadow-card">
           <p className="text-[12px] font-medium text-muted-foreground">Total Logged</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{counts.total}</p>
+          <p className="mt-1 font-mono text-2xl font-bold tracking-tight tabular-nums text-foreground">{counts.total}</p>
         </div>
         <div className="rounded-md bg-amber-500/10 p-3.5 border border-amber-500/20">
           <p className="text-[12px] font-semibold text-amber-700 dark:text-amber-400">Needs Revision</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-300">
+          <p className="mt-1 font-mono text-2xl font-bold tracking-tight tabular-nums text-amber-600 dark:text-amber-300">
             {counts.needsRev}
           </p>
         </div>
         <div className="rounded-md bg-blue-500/10 p-3.5 border border-blue-500/20">
           <p className="text-[12px] font-semibold text-blue-700 dark:text-blue-400">Practiced Once</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-blue-600 dark:text-blue-300">
+          <p className="mt-1 font-mono text-2xl font-bold tracking-tight tabular-nums text-blue-600 dark:text-blue-300">
             {counts.practiced}
           </p>
         </div>
         <div className="rounded-md bg-emerald-500/10 p-3.5 border border-emerald-500/20">
           <p className="text-[12px] font-semibold text-emerald-700 dark:text-emerald-400">Mastered</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-300">
+          <p className="mt-1 font-mono text-2xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-300">
             {counts.mastered}
           </p>
         </div>
@@ -176,14 +176,14 @@ export function MistakesNotebook({
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between rounded-md bg-card p-4 border border-border shadow-card hover:shadow-float transition-all space-y-3"
+                className="flex flex-col justify-between rounded-md bg-card p-4 border border-border/70 dark:border-white/10 shadow-card hover:shadow-float transition-all space-y-3"
               >
                 <div className="space-y-2">
                   {/* Book & coordinates header */}
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-bold text-green-700 dark:text-green-300 uppercase tracking-wider">
+                        <span className="text-[11px] font-bold text-primary tracking-wide">
                           {item.subject}
                         </span>
                         <span className="text-faint">•</span>
@@ -193,10 +193,10 @@ export function MistakesNotebook({
                       </div>
                       <h4 className="mt-1 text-[13px] font-bold text-foreground">
                         {item.book_name} —{' '}
-                        <span className="text-amber-600 dark:text-amber-400">
+                        <span className="text-amber-600 dark:text-amber-400 font-mono">
                           Pg. {item.page_number}
                         </span>{' '}
-                        ({item.question_number})
+                        <span className="font-mono">({item.question_number})</span>
                       </h4>
                     </div>
 

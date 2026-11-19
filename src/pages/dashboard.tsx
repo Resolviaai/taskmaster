@@ -476,7 +476,7 @@ function CountTile({ to, label, srLabel, icon, tint, query }: CountTileProps) {
   if (query.isPending) {
     return (
       <div
-        className="flex min-h-[76px] items-center gap-3 rounded-md bg-card p-3.5 shadow-card"
+        className="flex min-h-[76px] items-center gap-3 rounded-md border border-border/70 dark:border-white/10 bg-card p-3.5 shadow-card"
         role="status"
       >
         <Skeleton className="h-10 w-10 shrink-0 rounded-sm" />
@@ -495,7 +495,7 @@ function CountTile({ to, label, srLabel, icon, tint, query }: CountTileProps) {
         type="button"
         onClick={() => query.refetch()}
         aria-label={`Retry loading ${srLabel}`}
-        className="flex min-h-[76px] w-full items-center gap-3 rounded-md bg-card p-3.5 text-left shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-[76px] w-full items-center gap-3 rounded-md border border-border/70 dark:border-white/10 bg-card p-3.5 text-left shadow-card transition-all hover:border-border hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <IconTile tint="red" size="md">
           <AlertCircle className="h-5 w-5" aria-hidden="true" />
@@ -516,13 +516,13 @@ function CountTile({ to, label, srLabel, icon, tint, query }: CountTileProps) {
     <Link
       to={to}
       aria-label={`${srLabel}: ${query.data}`}
-      className="flex min-h-[76px] items-center gap-3 rounded-md bg-card p-3.5 shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-h-[76px] items-center gap-3 rounded-md border border-border/70 dark:border-white/10 bg-card p-3.5 shadow-card transition-all hover:border-border hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <IconTile tint={tint} size="md">
         {icon}
       </IconTile>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-stat leading-tight text-foreground tabular-nums">
+        <span className="truncate text-stat leading-tight font-mono text-foreground tabular-nums">
           {query.data}
         </span>
         <span className="truncate text-meta leading-tight text-muted-foreground">{label}</span>
@@ -540,7 +540,7 @@ function IncomeTile({ query }: { query: UseQueryResult<string, Error> }) {
   if (query.isPending) {
     return (
       <div
-        className="flex min-h-[76px] items-center gap-3 rounded-md bg-card p-3.5 shadow-card"
+        className="flex min-h-[76px] items-center gap-3 rounded-md border border-border/70 dark:border-white/10 bg-card p-3.5 shadow-card"
         role="status"
       >
         <Skeleton className="h-10 w-10 shrink-0 rounded-sm" />
@@ -558,7 +558,7 @@ function IncomeTile({ query }: { query: UseQueryResult<string, Error> }) {
         type="button"
         onClick={() => query.refetch()}
         aria-label={`Retry loading ${srLabel}`}
-        className="flex min-h-[76px] w-full items-center gap-3 rounded-md bg-card p-3.5 text-left shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-[76px] w-full items-center gap-3 rounded-md border border-border/70 dark:border-white/10 bg-card p-3.5 text-left shadow-card transition-all hover:border-border hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <IconTile tint="red" size="md">
           <AlertCircle className="h-5 w-5" aria-hidden="true" />
@@ -584,13 +584,13 @@ function IncomeTile({ query }: { query: UseQueryResult<string, Error> }) {
       to="/finance"
       title={`Income received this month: ${fullValue}`}
       aria-label={spokenIncome}
-      className="flex min-h-[76px] items-center gap-3 rounded-md bg-card p-3.5 shadow-card transition-shadow hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-h-[76px] items-center gap-3 rounded-md border border-border/70 dark:border-white/10 bg-card p-3.5 shadow-card transition-all hover:border-border hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <IconTile tint="green" size="md">
         <IndianRupee className="h-5 w-5" aria-hidden="true" />
       </IconTile>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-stat leading-tight text-foreground tabular-nums">
+        <span className="truncate text-stat leading-tight font-mono text-foreground tabular-nums">
           {compactValue}
         </span>
         <span className="truncate text-meta leading-tight text-muted-foreground">This month</span>

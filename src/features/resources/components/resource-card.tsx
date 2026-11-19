@@ -112,8 +112,8 @@ export function ResourceCard({
   return (
     <article
       className={cn(
-        'flex flex-col justify-between rounded-md border border-transparent bg-card p-4 text-card-foreground shadow-card transition-all duration-150 ease-brand hover:shadow-float sm:p-5',
-        'dark:border-border',
+        'flex flex-col justify-between rounded-md border border-border/70 bg-card p-4 text-card-foreground shadow-card transition-all duration-150 ease-brand hover:border-border hover:shadow-float sm:p-5',
+        'dark:border-white/10 dark:hover:border-white/20',
         isArchived && 'opacity-85',
       )}
     >
@@ -132,7 +132,7 @@ export function ResourceCard({
                     href={safeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-baseline gap-1.5 hover:text-green-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-green-300"
+                    className="inline-flex items-baseline gap-1.5 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span>{resource.title}</span>
                     <ExternalLink className="inline h-3.5 w-3.5 shrink-0 translate-y-0.5 text-faint" aria-hidden="true" />

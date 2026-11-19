@@ -49,7 +49,7 @@ export function PriorityPill({
       ) : null}
       <span>{text}</span>
       {typeof score === 'number' ? (
-        <span className="tabular-nums opacity-80">({Math.round(score)})</span>
+        <span className="font-mono tabular-nums opacity-80">({Math.round(score)})</span>
       ) : null}
     </Badge>
   );

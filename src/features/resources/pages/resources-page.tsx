@@ -8,8 +8,10 @@ import {
   FilterChips,
   PageHeader,
   SearchInput,
+  SegmentedTabs,
   useToast,
   type FilterChipOption,
+  type SegmentedTabItem,
 } from '@/components/common';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/hooks/use-session';
@@ -125,9 +127,9 @@ export function ResourcesPage() {
     return { active, favorites, archived };
   }, [allResources]);
 
-  const scopeChipOptions = React.useMemo<FilterChipOption<ResourceScopeTab>[]>(
+  const scopeTabs = React.useMemo<SegmentedTabItem<ResourceScopeTab>[]>(
     () => [
-      { value: 'all', label: 'All', count: scopeCounts.active },
+      { value: 'all', label: 'All Resources', count: scopeCounts.active },
       { value: 'favorites', label: 'Favorites', count: scopeCounts.favorites },
       { value: 'archived', label: 'Archived', count: scopeCounts.archived },
     ],
@@ -344,7 +346,7 @@ export function ResourcesPage() {
           value={collectionFilter}
           onChange={(e) => setCollectionFilter(e.target.value)}
           aria-label="Filter by collection"
-          className="h-11 w-full rounded-full border border-input bg-card px-4 text-[13px] font-medium text-foreground shadow-card transition-colors focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
+          className="h-11 w-full rounded-full border border-input bg-secondary/50 px-4 text-[13px] font-medium text-foreground shadow-card transition-colors focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
         >
           <option value="all">All collections</option>
           {collections.map((col) => (
@@ -358,7 +360,7 @@ export function ResourcesPage() {
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
           aria-label="Filter by resource type"
-          className="h-11 w-full rounded-full border border-input bg-card px-4 text-[13px] font-medium text-foreground shadow-card transition-colors focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
+          className="h-11 w-full rounded-full border border-input bg-secondary/50 px-4 text-[13px] font-medium text-foreground shadow-card transition-colors focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
         >
           <option value="all">All types</option>
           {RESOURCE_TYPES.map((type) => (
@@ -380,12 +382,11 @@ export function ResourcesPage() {
         />
       ) : (
         <>
-          {/* Primary lime-active filter chips: All · Favorites · Archived */}
-          <FilterChips
-            options={scopeChipOptions}
+          {/* Primary View Switcher: All · Favorites · Archived */}
+          <SegmentedTabs
+            tabs={scopeTabs}
             value={scopeTab}
             onChange={setScopeTab}
-            activeTone="lime"
             ariaLabel="Filter resources by view"
           />
 
@@ -395,7 +396,7 @@ export function ResourcesPage() {
               options={categoryChipOptions}
               value={categoryFilter}
               onChange={setCategoryFilter}
-              activeTone="accent"
+              activeTone="primary"
               ariaLabel="Filter resources by category"
             />
           ) : null}

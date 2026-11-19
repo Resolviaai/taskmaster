@@ -1,83 +1,71 @@
 # Design System — Resolvia Operations App
 
-**Status:** Source of truth for all UI work. Derived from the owner's four-screen mobile reference
-(Dashboard · Tasks · Clients · Finance, provided 2026-11-15; see `references/README.md`).
-Documentation-only phase — no UI implementation has adopted these tokens yet.
-
-**Precedence:** `BUILD-BRIEF.md` governs *what* the product does; this file governs *how it looks and behaves*.
-Where the reference image is silent (extra modules beyond the four screens), this file proposes — marked **[proposed]** — and the owner confirms before it becomes binding. Desktop layout, dark mode, and all other open items were confirmed by the owner on 2026-11-16 (§15 decisions log).
+**Status:** Source of truth for all UI work. Combines the owner's mobile reference with the **Jensen Huang Precision SaaS Grid**, **Supabase Studio Dark Architecture**, and **Anti-AI Vibecoding Standards**.
+**Primary Brand Anchor:** `#1D3B2A` (Forest Green anchor on light) / `#2B7A44` (Vibrant Emerald Forest on dark)
+**Strict Production Guidelines:** Zero decorative OS emojis, strict 4-layer tonal architecture, data-driven monospace alignment, accessible WCAG 2.1 AA contrast.
 
 ---
 
-## 1. Design principles (from the reference + existing rules)
+## 1. Core Design Philosophy
 
-1. **Calm, premium, friendly.** Warm off-white surfaces, soft shadows, generous rounding — not a stark enterprise tool, not a toy.
-2. **One brand color does the heavy lifting.** Deep forest green signals brand + primary actions; bright green signals money-in/success. Everything else is neutral.
-3. **Color with meaning, never color alone.** Pills always carry a text label; money always carries an explicit +/− sign.
-4. **Information-dense without clutter.** One screen = one job. Secondary info goes gray and small; primary info goes bold and dark.
-5. **Mobile patterns are real patterns.** The reference is a genuine mobile layout (bottom tab bar, FAB, chips). Desktop extends it; it is never a squeezed copy.
-6. **Every state designed.** Loading, empty, error, success, disabled exist in every list, tile, and widget (existing house rule; specified per page).
-7. **Quiet motion.** 100–250 ms ease-out micro-interactions only. No parallax, no bounce, no decoration for its own sake (PRODUCT-SPEC §7).
+Taskmaster is the internal operations platform for Resolvia founders Rohit Bag and Adarsh Singh Chauhan. Its visual language evokes **stability, calculation, and precision** (The Jensen Huang SaaS Grid), combined with **minimalist utilitarian elegance** (The Steve Jobs Clean System).
+
+### The Four Golden Invariants
+1. **Strict 4-Layer Architecture**: Every pixel sits on an explicit elevation layer. Never pick arbitrary hex colors or create floating ungrounded elements.
+2. **Zero Decorative Emojis**: Never use native OS emojis (🚀, 💡, 🔥, ⚡, 📦) as interface icons. Use crisp 16px–20px SVG vector icons (`lucide-react`) with 1.5px to 2px consistent strokes.
+3. **Data-Driven Typographic Alignment**: Numbers, percentages, and currencies (`₹`) are set in monospace (`font-mono tabular-nums`) and right-aligned or baseline-aligned by place value.
+4. **Contained Grids & Progressive Disclosure**: No full-bleed screen vomit. Content is contained within bounded cards (`max-w-[1200px]`). Primary triggers remain visible; contextual actions appear on hover or focused sheets.
 
 ---
 
-## 2. Color palette
+## 2. The 4-Layer Color Architecture
 
-> Values are sampled from the reference and calibrated into a token scale. Fine-tune against the
-> image during token implementation; ratios below are design targets, verified with tooling at build time.
+All interfaces adhere to a strict 4-layer tonal stack in both Light and Dark modes:
 
-### 2.1 Neutrals (light mode)
+```
+┌────────────────────────────────────────────────────────────┐
+│ Layer 3: Functional Accents & Semantics                    │
+│   • Brand Primary CTA (#1D3B2A light / #2B7A44 dark)       │
+│   • Brand Soft Accent (#E2F0DF light / rgba(43,122,68,0.18))│
+│   • Status Semantics: Success #27693D, Warning #C08A2D,    │
+│     Danger #C23232, Info #2E8F87                           │
+├────────────────────────────────────────────────────────────┤
+│ Layer 2: Nested Containers, Form Inputs, Recessed Wells    │
+│   • Light: surface-muted #EFF2EA / #F0F3EC, border #E2E6DD │
+│   • Dark:  surface-200 #18261C / surface-300 #1E3023       │
+│   • Inner borders: rgba(255, 255, 255, 0.08)               │
+├────────────────────────────────────────────────────────────┤
+│ Layer 1: Elevated Surfaces & Cards                         │
+│   • Light: bg-card #FFFFFF, border #E5E8E0, shadow-card    │
+│   • Dark:  bg-card #131E16, border rgba(255,255,255,0.09) │
+├────────────────────────────────────────────────────────────┤
+│ Layer 0: Root Canvas / Background                          │
+│   • Light: bg-background #F5F6F0 (warm off-white)          │
+│   • Dark:  bg-background #0B120D (deep studio charcoal-grn)│
+└────────────────────────────────────────────────────────────┘
+```
 
-| Token | HEX | Use |
-|---|---|---|
-| `bg` | `#F6F7F2` | App background (warm off-white, green undertone) |
-| `surface` | `#FFFFFF` | Cards, sheets, nav bar |
-| `surface-muted` | `#F1F3EC` | Inactive chips, neutral icon tiles, table zebra (desktop) |
-| `border-hairline` | `#E7EAE2` | Optional hairlines (lists, tables, inputs) |
-| `text-primary` | `#17241B` | Headings, task titles, primary numbers |
-| `text-secondary` | `#55645A` | Body copy, subtitles ("All your work, in one place.") |
-| `text-muted` | `#8B958B` | Dates, counts, hints, "View All" |
-| `text-disabled` | `#B9C1B8` | Disabled controls |
-| `text-on-brand` | `#FFFFFF` | Text on green-800/900 surfaces |
-| `text-on-brand-muted` | `#FFFFFF` @ 72% | Labels on hero cards ("Today's Focus", "Total Income") |
+### 2.1 Color Token Reference (Light & Dark)
 
-### 2.2 Brand green scale
-
-| Token | HEX | Use |
-|---|---|---|
-| `green-50` | `#F0F7EE` | Faintest tint (hover washes) |
-| `green-100` | `#E2F0DF` | Active chip bg, Low pill bg, tinted icon tiles, Active badge |
-| `green-200` | `#C9E4C5` | Progress track alt, chart fade end |
-| `green-300` | `#A5D1A0` | Chart stroke (light), dark-mode accent |
-| `green-400` | `#78BD7E` | Focus rings, dark-mode accents |
-| `green-500` | `#4CA964` | Progress fill, positive graphics (icons, charts) |
-| `green-600` | `#338A4D` | Positive amounts, links, success text (large/bold text) |
-| `green-700` | `#27693D` | Success text at small sizes (AA-safe on white) |
-| `green-800` | `#1F5535` | Active chip text, tinted-tile icons |
-| `green-900` | `#1D3B2A` | **Brand anchor**: income hero card, active nav pill, primary buttons, logo tiles |
-| `green-950` | `#142A1E` | Hero gradient end, dark surfaces anchor |
-| `lime-300` | `#C9E97E` | FAB background (icon in green-900) |
-| sage gradient | `#A9C5A0 → #7EA878` | "Today's Focus" banner (decorative illustration layer) |
-
-### 2.3 Semantic
-
-| Token | HEX | Use |
-|---|---|---|
-| `red-600` | `#D64545` | Negative amounts, High/urgent pill text, expense icons |
-| `red-100` | `#FAE3E3` | High/urgent pill bg, expense icon tile |
-| `amber-600` | `#C08A2D` | Medium pill text |
-| `amber-100` | `#FBF0D7` | Medium pill bg, Projects icon tile |
-| `teal-600` | `#2E8F87` | Clients icon tile glyph |
-| `teal-100` | `#DDF0EE` | Clients icon tile bg |
-| success | = `green-600` / `green-100` | Money-in, completed, Low pill |
-
-### 2.4 Data-visual
-
-| Token | Value |
-|---|---|
-| Chart fill | vertical gradient `green-500` → `green-200` (fade to transparent on hero cards) |
-| Chart stroke | `green-300` (2px) |
-| Progress track | `#E5EAE2` (surface-muted), fill = brand gradient `green-500`→`green-600`, pill radius |
+| Layer | Token | Light Value | Dark Value | Usage / Intent |
+| :--- | :--- | :--- | :--- | :--- |
+| **Layer 0** | `--background` | `#F5F6F0` | `#0B120D` | Page background, root viewport |
+| **Layer 1** | `--card`, `--surface` | `#FFFFFF` | `#131E16` | Elevated cards, topbar, modal dialogs, bottom sheets |
+| **Layer 2** | `--secondary` | `#EFF2EA` | `#18261C` | Nested data cards, table zebra, input well base |
+| **Layer 2** | `--muted` | `#E6EBE1` | `#1E3023` | Deep inputs, search wells, slider tracks, inactive tab tracks |
+| **Border** | `--border` | `#E2E6DD` | `rgba(255,255,255,0.09)` | Card borders, table headers, standard dividers |
+| **Border Soft** | `--border-subtle` | `#ECEFE7` | `rgba(255,255,255,0.05)` | Inner table cell borders, nested list separators |
+| **Layer 3** | `--primary` | `#1D3B2A` | `#2B7A44` | **Brand Anchor**: Primary CTA buttons, active nav pill, focus anchor |
+| **Layer 3** | `--primary-hover` | `#244934` | `#338A4D` | Hover state for primary buttons |
+| **Layer 3** | `--accent` | `#E2F0DF` | `rgba(43,122,68,0.18)` | Active chips, selected card highlight, low priority pill |
+| **Layer 3** | `--accent-foreground`| `#1F5535`| `#78BD7E` | Text inside accent pills/chips |
+| **Text** | `--foreground` | `#17241B` | `#EDF3EA` | Primary headings, prominent values, active titles |
+| **Text** | `--muted-foreground` | `#55645A` | `#A7B5A8` | Subtitles, field labels, metadata, captions |
+| **Text** | `--faint` | `#647166` | `#7F8D80` | Micro-timestamps, unit markers, inactive counts |
+| **Semantic** | Success | `#1F5535` / `#E2F0DF` | `#34D399` / `rgba(52,211,153,0.16)` | Completed tasks, positive cash-in, active status |
+| **Semantic** | Warning | `#8A5E14` / `#FBF0D7` | `#FBBF24` / `rgba(251,191,36,0.16)` | Pending actions, pipeline status, P2 priority |
+| **Semantic** | Danger | `#B82E2E` / `#FAE3E3` | `#F87171` / `rgba(248,113,113,0.16)` | P0/P1 urgent, expense cash-out, failed state |
+| **Semantic** | Info | `#1E6D66` / `#DDF0EE` | `#38BDF8` / `rgba(56,189,248,0.16)` | Planning status, resource links, info badges |
 
 ### 2.5 Status ↔ color mapping (single source for badges everywhere)
 

@@ -17,7 +17,7 @@ const buttonVariants = cva(
         tinted: 'bg-accent text-accent-foreground',
         destructive: 'bg-destructive text-destructive-foreground shadow-card hover:shadow-float',
         ghost: 'text-foreground hover:bg-secondary',
-        fab: 'h-14 w-14 bg-lime-300 text-green-900 shadow-float hover:bg-lime-300/90',
+        fab: 'h-14 w-14 bg-lime-300 text-green-900 shadow-float hover:bg-lime-300/90 dark:bg-primary dark:text-primary-foreground dark:shadow-brand',
       },
       size: {
         default: 'min-h-[44px] h-11 px-5',

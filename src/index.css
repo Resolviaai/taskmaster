@@ -10,57 +10,59 @@
 :root {
   color-scheme: light;
 
-  --background: #f6f7f2;
+  /* Layer 0: Root Canvas */
+  --background: #f5f6f0;
   --foreground: #17241b;
+
+  /* Layer 1: Elevated Surfaces & Cards */
   --card: #ffffff;
   --card-foreground: #17241b;
   --popover: #ffffff;
   --popover-foreground: #17241b;
+  --surface: #ffffff;
 
   /* Primary = green-900 brand anchor (buttons, active nav pill) */
   --primary: #1d3b2a;
   --primary-foreground: #ffffff;
 
-  /* surface-muted: inactive chips, neutral icon tiles, table zebra */
-  --secondary: #f1f3ec;
+  /* Layer 2: Nested Containers, Form Inputs, Recessed Wells */
+  --secondary: #eff2ea;
   --secondary-foreground: #17241b;
-  --muted: #f1f3ec;
+  --muted: #e6ebe1;
   --muted-foreground: #55645a;
+  --surface-muted: #eff2ea;
 
-  /* text-muted (dates, counts, hints) and text-disabled — AA ≥ 4.76:1 */
+  /* Typographic hierarchy & contrast */
   --faint: #647166;
   --disabled: #b9c1b8;
 
-  /* green-100 tint: active chips, tinted icon tiles, "View All" actions */
+  /* Layer 3: Brand Soft Accent (green-100 tint) */
   --accent: #e2f0df;
   --accent-foreground: #1f5535;
 
   --destructive: #c23232;
   --destructive-foreground: #ffffff;
 
-  --border: #e7eae2;
-  --input: #e7eae2;
-  --ring: #78bd7e; /* green-400 focus ring */
+  --border: #e2e6dd;
+  --input: #dbe0d5;
+  --ring: #4ca964; /* green-500 crisp focus ring */
 
-  --surface: #ffffff;
-  --surface-muted: #f1f3ec;
-
-  /* radius-md — standard cards; see tailwind radius tokens for the full scale */
+  /* radius-md — standard cards */
   --radius: 16px;
 
-  /* Elevation shadows (§6) */
-  --shadow-card: 0 1px 2px rgba(23, 42, 30, 0.05), 0 2px 8px rgba(23, 42, 30, 0.04);
+  /* Elevation shadows */
+  --shadow-card: 0 1px 3px rgba(23, 42, 30, 0.05), 0 2px 8px rgba(23, 42, 30, 0.03);
   --shadow-float: 0 4px 10px rgba(23, 42, 30, 0.08), 0 8px 24px rgba(23, 42, 30, 0.1);
   --shadow-brand: 0 4px 14px rgba(29, 59, 42, 0.35);
 
-  /* Status / priority pill tints (§2.5, §2.6) — WCAG 2.1 AA ≥ 4.95:1 */
+  /* Status / priority pill tints — WCAG 2.1 AA ≥ 4.95:1 */
   --pill-success-bg: #e2f0df;
   --pill-success-text: #1f5535;
   --pill-completed-bg: #e2f0df;
   --pill-completed-text: #27693d;
   --pill-warn-bg: #fbf0d7;
   --pill-warn-text: #8a5e14;
-  --pill-muted-bg: #f1f3ec;
+  --pill-muted-bg: #eff2ea;
   --pill-muted-text: #55645a;
   --pill-danger-bg: #fae3e3;
   --pill-danger-text: #b82e2e;
@@ -73,55 +75,59 @@
 .dark {
   color-scheme: dark;
 
-  --background: #0f1a13;
+  /* Layer 0: Root Canvas (Deep Studio Dark Green) */
+  --background: #0b120d;
   --foreground: #edf3ea;
-  --card: #16241b;
-  --card-foreground: #edf3ea;
-  --popover: #16241b;
-  --popover-foreground: #edf3ea;
 
-  /* Primary on dark — AA ≥ 5.29:1 with #ffffff (§15) */
+  /* Layer 1: Elevated Surfaces & Cards */
+  --card: #132017;
+  --card-foreground: #edf3ea;
+  --popover: #132017;
+  --popover-foreground: #edf3ea;
+  --surface: #132017;
+
+  /* Primary on dark — Vibrant Emerald Forest anchor (AA ≥ 5.29:1 with #ffffff) */
   --primary: #2b7a44;
   --primary-foreground: #ffffff;
 
-  --secondary: #1c2b20;
+  /* Layer 2: Nested Containers, Form Inputs, Recessed Wells */
+  --secondary: #18281d;
   --secondary-foreground: #edf3ea;
-  --muted: #1c2b20;
+  --muted: #1e3224;
   --muted-foreground: #a7b5a8;
+  --surface-muted: #18281d;
 
   --faint: #7f8d80;
   --disabled: #5a6a5c;
 
-  --accent: rgba(76, 169, 100, 0.16);
-  --accent-foreground: #a5d1a0;
+  /* Layer 3: Brand Soft Accent (calibrated translucent fill) */
+  --accent: rgba(43, 122, 68, 0.18);
+  --accent-foreground: #78bd7e;
 
   --destructive: #c23232;
   --destructive-foreground: #ffffff;
 
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.08);
-  --ring: #78bd7e;
+  --border: rgba(255, 255, 255, 0.09);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #4ca964;
 
-  --surface: #16241b;
-  --surface-muted: #1c2b20;
+  /* Dark elevation shadows with crisp 1px inner highlight ring */
+  --shadow-card: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-float: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-brand: 0 4px 14px rgba(0, 0, 0, 0.5);
 
-  /* Dark elevation shadows with subtle 1px inner highlight ring (§6, §11) */
-  --shadow-card: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.28);
-  --shadow-float: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.45);
-  --shadow-brand: 0 4px 14px rgba(0, 0, 0, 0.45);
-
-  --pill-success-bg: rgba(76, 169, 100, 0.16);
-  --pill-success-text: #a5d1a0;
-  --pill-completed-bg: rgba(76, 169, 100, 0.16);
-  --pill-completed-text: #78bd7e;
-  --pill-warn-bg: rgba(192, 138, 45, 0.2);
-  --pill-warn-text: #ddaf5c;
-  --pill-muted-bg: #1c2b20;
+  --pill-success-bg: rgba(52, 211, 153, 0.16);
+  --pill-success-text: #34d399;
+  --pill-completed-bg: rgba(52, 211, 153, 0.16);
+  --pill-completed-text: #34d399;
+  --pill-warn-bg: rgba(251, 191, 36, 0.16);
+  --pill-warn-text: #fbbf24;
+  --pill-muted-bg: #18281d;
   --pill-muted-text: #a7b5a8;
-  --pill-danger-bg: rgba(214, 69, 69, 0.2);
-  --pill-danger-text: #f08a8a;
-  --pill-info-bg: rgba(46, 143, 135, 0.2);
-  --pill-info-text: #7cc8c0;
+  --pill-danger-bg: rgba(248, 113, 113, 0.16);
+  --pill-danger-text: #f87171;
+  --pill-info-bg: rgba(56, 189, 248, 0.16);
+  --pill-info-text: #38bdf8;
   --pill-solid-bg: #c23232;
   --pill-solid-text: #ffffff;
 }

@@ -7,6 +7,11 @@ export {
   type FilterChipsProps,
 } from './filter-chips';
 export {
+  SegmentedTabs,
+  type SegmentedTabItem,
+  type SegmentedTabsProps,
+} from '@/components/ui/segmented-tabs';
+export {
   Money,
   type MoneyFormatMode,
   type MoneyProps,

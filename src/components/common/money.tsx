@@ -158,9 +158,9 @@ export function Money({
 
   const colorClass =
     effectiveDirection === 'positive'
-      ? 'text-green-700 dark:text-green-300'
+      ? 'text-pill-success-text font-medium'
       : effectiveDirection === 'negative'
-        ? 'text-pill-danger-text'
+        ? 'text-pill-danger-text font-medium'
         : '';
 
   const spokenSign =
@@ -180,7 +180,7 @@ export function Money({
     <span
       aria-label={ariaLabel}
       className={cn(
-        'tabular-nums whitespace-nowrap',
+        'font-mono tabular-nums whitespace-nowrap',
         colorClass,
         alignRight && 'block text-right',
         className,

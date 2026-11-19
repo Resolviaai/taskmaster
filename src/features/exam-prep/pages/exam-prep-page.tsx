@@ -7,9 +7,8 @@ import {
   Trophy,
 } from 'lucide-react';
 
-import { PageHeader } from '@/components/common';
+import { PageHeader, SegmentedTabs, type SegmentedTabItem } from '@/components/common';
 import { useSession } from '@/hooks/use-session';
-import { cn } from '@/lib/utils';
 import type { ExamType } from '@/schemas/exam-prep.schema';
 import {
   useCreateFormulaFact,
@@ -79,6 +78,25 @@ export function ExamPrepPage() {
 
   const coFounderName = isAadarsh ? 'Rohit' : 'Aadarsh';
 
+  const examTrackTabs: readonly SegmentedTabItem<ExamType>[] = React.useMemo(
+    () => [
+      { value: 'railway', label: 'Railway Track (Rohit)' },
+      { value: 'jee', label: 'JEE Track (Aadarsh)' },
+    ],
+    [],
+  );
+
+  const navTabs: readonly SegmentedTabItem<ExamTab>[] = React.useMemo(
+    () => [
+      { value: 'mistakes', label: 'Mistakes Notebook', icon: BookOpen, count: data.mistakes.length },
+      { value: 'daily', label: 'Daily Target & Streak', icon: Target },
+      { value: 'mocks', label: 'Mock Tests', icon: FileText, count: data.mocks.length },
+      { value: 'syllabus', label: 'Syllabus Matrix', icon: Trophy },
+      { value: 'formulas', label: 'Formula & Facts Vault', icon: Sparkles, count: data.formulas.length },
+    ],
+    [data.mistakes.length, data.mocks.length, data.formulas.length],
+  );
+
   return (
     <div className="space-y-5">
       {/* Page Header with personalized exam track switch */}
@@ -90,125 +108,22 @@ export function ExamPrepPage() {
             : 'Personalized for Rohit • Quantitative, Reasoning, General Science & GK with Mistakes Log.'
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Exam Track Switcher */}
-            <div className="inline-flex rounded-full bg-secondary p-1 border border-border">
-              <button
-                type="button"
-                onClick={() => setExamType('railway')}
-                className={cn(
-                  'rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors',
-                  examType === 'railway'
-                    ? 'bg-green-900 text-white dark:bg-green-700 shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                Railway Track (Rohit)
-              </button>
-              <button
-                type="button"
-                onClick={() => setExamType('jee')}
-                className={cn(
-                  'rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors',
-                  examType === 'jee'
-                    ? 'bg-green-900 text-white dark:bg-green-700 shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                JEE Track (Aadarsh)
-              </button>
-            </div>
-          </div>
+          <SegmentedTabs
+            tabs={examTrackTabs}
+            value={examType}
+            onChange={setExamType}
+            ariaLabel="Switch exam track"
+          />
         }
       />
 
       {/* Navigation Tabs */}
-      <div className="flex overflow-x-auto gap-2 border-b border-border pb-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('mistakes')}
-          className={cn(
-            'inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors shrink-0',
-            activeTab === 'mistakes'
-              ? 'bg-primary text-primary-foreground shadow-sm'
-              : 'bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground',
-          )}
-        >
-          <BookOpen className="h-4 w-4" />
-          <span>Mistakes Notebook</span>
-          {data.mistakes.length > 0 ? (
-            <span className="rounded-full bg-black/20 dark:bg-white/20 px-2 py-0.5 text-[10px] tabular-nums">
-              {data.mistakes.length}
-            </span>
-          ) : null}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('daily')}
-          className={cn(
-            'inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors shrink-0',
-            activeTab === 'daily'
-              ? 'bg-primary text-primary-foreground shadow-sm'
-              : 'bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground',
-          )}
-        >
-          <Target className="h-4 w-4" />
-          <span>Daily Target & Streak</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('mocks')}
-          className={cn(
-            'inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors shrink-0',
-            activeTab === 'mocks'
-              ? 'bg-primary text-primary-foreground shadow-sm'
-              : 'bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground',
-          )}
-        >
-          <FileText className="h-4 w-4" />
-          <span>Mock Tests</span>
-          {data.mocks.length > 0 ? (
-            <span className="rounded-full bg-black/20 dark:bg-white/20 px-2 py-0.5 text-[10px] tabular-nums">
-              {data.mocks.length}
-            </span>
-          ) : null}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('syllabus')}
-          className={cn(
-            'inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors shrink-0',
-            activeTab === 'syllabus'
-              ? 'bg-primary text-primary-foreground shadow-sm'
-              : 'bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground',
-          )}
-        >
-          <Trophy className="h-4 w-4" />
-          <span>Syllabus Matrix</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('formulas')}
-          className={cn(
-            'inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors shrink-0',
-            activeTab === 'formulas'
-              ? 'bg-primary text-primary-foreground shadow-sm'
-              : 'bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground',
-          )}
-        >
-          <Sparkles className="h-4 w-4" />
-          <span>Formula & Facts Vault</span>
-          {data.formulas.length > 0 ? (
-            <span className="rounded-full bg-black/20 dark:bg-white/20 px-2 py-0.5 text-[10px] tabular-nums">
-              {data.formulas.length}
-            </span>
-          ) : null}
-        </button>
-      </div>
+      <SegmentedTabs
+        tabs={navTabs}
+        value={activeTab}
+        onChange={setActiveTab}
+        ariaLabel="Exam preparation sections"
+      />
 
       {/* Tab Panels */}
       {activeTab === 'mistakes' ? (
