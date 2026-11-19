@@ -88,6 +88,22 @@ describe('Exam Prep Schemas', () => {
     });
   });
 
+  describe('createFormulaFactSchema', () => {
+    it('validates a valid formula or high-yield fact entry', () => {
+      const entry = {
+        exam_type: 'jee',
+        subject: 'Physics',
+        topic: 'Rotational Motion',
+        title: 'Parallel Axis Theorem',
+        content: 'I = I_cm + M * d^2',
+        is_high_yield: true,
+      };
+
+      const result = createFormulaFactSchema.safeParse(entry);
+      expect(result.success).toBe(true);
+    });
+  });
+
   describe('Curated Subject & Book Catalogs', () => {
     it('includes key books for JEE and Railway exams', () => {
       expect(JEE_BOOKS).toContain('HC Verma (Concepts of Physics)');
