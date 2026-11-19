@@ -5,11 +5,14 @@ import { Link } from 'react-router-dom';
 import {
   Bell,
   Building2,
+  CheckCircle2,
+  Download,
   Eye,
   EyeOff,
   KeyRound,
   LogOut,
   Moon,
+  Smartphone,
   Sun,
   User,
 } from 'lucide-react';
@@ -19,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Input } from '@/components/ui/input';
+import { usePwaInstall } from '@/hooks/use-pwa-install';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { normalizeSupabaseError } from '@/lib/api';
@@ -38,6 +42,7 @@ import {
 export function SettingsPage() {
   const { user, profile, organization, orgMembers, refreshProfile, signOut } = useSession();
   const { dark, toggleTheme } = useTheme();
+  const { isInstallable, isInstalled, isIos, install } = usePwaInstall();
   const toast = useToast();
 
   const [savingProfile, setSavingProfile] = React.useState(false);
@@ -377,7 +382,61 @@ export function SettingsPage() {
           </form>
         </Card>
 
-        {/* 4. Notifications & Session */}
+        {/* 4. Progressive Web App (PWA) Installation */}
+        <Card className="space-y-4">
+          <div className="flex items-center gap-3">
+            <IconTile tint="green" size="md">
+              <Smartphone className="h-5 w-5" aria-hidden="true" />
+            </IconTile>
+            <div>
+              <h2 className="text-h2 text-foreground">App Installation (PWA)</h2>
+              <p className="text-meta text-muted-foreground">
+                Install Taskmaster as a standalone app on your laptop or mobile home screen.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-sm bg-secondary/50 p-4">
+            {isInstalled ? (
+              <div className="flex items-center gap-2.5 text-[14px] font-medium text-green-700 dark:text-green-300">
+                <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>Taskmaster is installed as a standalone app on this device.</span>
+              </div>
+            ) : isInstallable ? (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-[14px] font-semibold text-foreground">Install on this device</p>
+                  <p className="text-[12px] text-muted-foreground">
+                    Get full-screen standalone experience, app dock icon, and fast launching.
+                  </p>
+                </div>
+                <Button variant="primary" onClick={() => void install()} className="min-h-[44px] gap-2">
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Install App</span>
+                </Button>
+              </div>
+            ) : isIos ? (
+              <div className="space-y-1 text-[13px] text-foreground">
+                <p className="font-semibold">To install on iPhone or iPad:</p>
+                <p className="text-muted-foreground">
+                  1. Tap the <strong className="text-foreground">Share</strong> icon at the bottom of Safari.
+                </p>
+                <p className="text-muted-foreground">
+                  2. Scroll down and tap <strong className="text-foreground">&quot;Add to Home Screen&quot;</strong>.
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
+                <p className="font-medium text-foreground">Desktop &amp; Mobile installation</p>
+                <p>
+                  You can install this app anytime directly from your browser. Look for the install icon in your address bar (top right on Chrome/Edge), or tap the browser menu (&vellip;) and select <strong className="text-foreground">&quot;Install app&quot;</strong> or <strong className="text-foreground">&quot;Add to Home screen&quot;</strong>.
+                </p>
+              </div>
+            )}
+          </div>
+        </Card>
+
+        {/* 5. Notifications & Session */}
         <Card className="space-y-4">
           <div className="flex items-center gap-3">
             <IconTile tint="teal" size="md">
