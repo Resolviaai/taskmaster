@@ -2,77 +2,161 @@
 
 Internal company operating system built exclusively for **Rohit Bag** and **Adarsh Singh Chauhan** (Resolvia, `INR`, `Asia/Kolkata`).
 
-All 18 operational modules live in one connected, responsive web app backed by Supabase PostgreSQL with Row-Level Security (RLS) enforced at the database layer.
+Taskmaster connects all company operations into one responsive, PWA-enabled platform backed by Supabase PostgreSQL with strict Row-Level Security (RLS) enforced at the database layer.
 
-## Modules
+- **Live Production App:** [https://taskmaster-os.vercel.app](https://taskmaster-os.vercel.app)
+- **Alternate Production URL:** [https://taskmaster-gamma-six.vercel.app](https://taskmaster-gamma-six.vercel.app)
+- **Custom Domain:** [https://taskmaster.theresolvia.com](https://taskmaster.theresolvia.com)
 
-- **Core Operations:** Dashboard · Tasks (with AI P0–P4 prioritization, override audit & escalation) · Shared Inbox · Clients (CRM) · Projects · Notifications & Live Co-Founder Mascot Alerts
-- **Delivery & Resources:** Workflows (Templates vs. Runs) · Editors & Payables · Client Info-Sharing Tracker · Saved Links & Resources · Voice Notes (private audio storage; no auto-transcription)
-- **Finance & Security:** Finance (Accounts, Invoices, Payments, Reversals, Expenses, Founder Transactions, Double-Entry Journal) · Money Goals · Important Details Vault (sensitivity-gated, access-logged, no DELETE)
-- **Alignment & Intelligence:** Knowledge / SOP Library · Team · Availability · AI Assistant (read-only RLS copilot + optional server-side Gemini Edge Function) · Global `⌘K` Command Palette · Settings
+---
+
+## Architectural Principles
+
+1. **Two-Founder Access Model:** Hard-enforced in PostgreSQL (`private.founder_allowlist` + `private.handle_new_user` auth trigger). Strangers cannot register or probe data even if public signups are temporarily enabled. Founders are peer equals with full operational control.
+2. **Data Integrity & Financial Safety:** Financial tables have no database `DELETE` policy. Reversals and adjustments are recorded through atomic PostgreSQL RPCs using exact `NUMERIC` math to ensure the double-entry general ledger is immutable and fully auditable.
+3. **Storage Quota Preservation (500 MB Guard):** Supabase Storage free tier offers 500 MB. The voice notes engine automatically tracks recipient listening and purges expired recordings 7 days after the other founder listens, deleting both the storage binary and database metadata. Converting a voice note to a task permanently preserves it.
+4. **PWA First-Class Experience:** Installable on Windows, macOS, Android, and iOS Safari with custom icons, service worker offline shell caching, and a responsive layout designed for desktop and mobile ergonomics.
+5. **Human-Crafted Production UI:** Built with strict design tokens, 4-layer color hierarchy, zero decorative OS emojis, custom dark scrollbars, and peeking mascot co-founder notifications.
+
+---
+
+## The 18 Operational Modules
+
+### Core Operations
+- **Dashboard:** Real-time pulse of operations, active tasks, financial metrics, currency summaries (`INR`), urgent alerts, and co-founder status.
+- **Tasks:** P0–P4 priority matrix powered by a multi-factor scoring engine (due date proximity, client value, blocking dependencies), human override audit logging, and overdue escalation tracking.
+- **Shared Inbox:** Unified intake channel for quick captures, inbound requests, triage queues, and instant conversion to tasks or resources.
+- **Clients (CRM):** Relationship tracker, active retainers, billing states, communication history, and direct project linking.
+- **Projects:** Milestone delivery, active project tracking, associated deliverables, budget allocations, and status histories.
+- **Notifications & Mascot Alerts:** Real-time WebSocket alerts via Supabase Realtime, recipient preference gating, and non-overlapping peeking mascot notifications in screen corners.
+
+### Communication & Delivery
+- **Voice Notes:** Private audio memos (`.webm`, `.wav`, `.m4a`) stored in private buckets. Features audio player with signed URLs, founder listen status tracking, 7-day auto-purge after recipient listens, one-click reply flow (`Re: [Title]`), manual deletion, and task conversion. *(Manual notes only; no fake auto-transcription).*
+- **Workflows:** Separation between reusable Workflow Templates and active Workflow Runs with multi-stage execution, step dependencies, and run event logs.
+- **Editors & Payables:** Video editor roster, assignment logs, performance metrics, and pending payout ledger connected to the Finance module.
+- **Client Info-Sharing Tracker:** Audit log of credentials, documents, and assets shared with clients with expiry tracking and access permissions.
+- **Saved Links & Resources:** Curated company bookmark manager, resource categorization, and link health verification.
+
+### Finance, Goals & Vault
+- **Finance Hub:** Financial accounts, invoices, payment records, company expenses, founder equity/draw transactions, and double-entry journal entries. Reversals are enforced over destructive deletes.
+- **Money Goals:** Target-based financial progress tracker, milestone pacing, and live progress bars for monthly revenue targets.
+- **Important Details Vault:** Encrypted, sensitivity-gated repository for company credentials, tax IDs, and agreements. Access-logged with version history and zero `DELETE` permission.
+
+### Alignment & Platform Tools
+- **Knowledge / SOP Library:** Company documentation, standard operating procedures, markdown viewing, category filtering, and search.
+- **Team & Availability:** Weekly working schedules, planned leaves, active status indicators, and founder time-zone coordination.
+- **AI Assistant:** Operational copilot respecting database RLS. Runs a read-only deterministic workspace engine with optional server-side Gemini Edge Function integration.
+- **Global Command Palette (`Ctrl+K` / `Cmd+K`):** Instant search and navigation across tasks, clients, projects, and modules.
+- **Settings:** Profile controls, notification preferences, theme toggling, database connectivity verification, and one-click PWA application installation.
+
+---
 
 ## Tech Stack
 
-- **Frontend:** React 19 + TypeScript (strict) + Vite + Tailwind CSS v4 + ShadCN-style UI primitives + TanStack Query v5 + React Router v7 + React Hook Form + Zod
-- **Backend:** Supabase (PostgreSQL, Auth email/password only, RLS across all org-scoped tables, Private Storage buckets, Realtime, optional Deno Edge Function)
-- **Hosting:** Vercel (`vercel.json` SPA rewrite)
-
-## Local Setup
-
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Copy environment template and configure Supabase browser keys (anon/publishable key **only** — never use `service_role` in frontend code):
-   ```bash
-   cp .env.example .env
-   ```
-   Required variables:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-3. Start development server:
-   ```bash
-   npm run dev
-   ```
-
-## Scripts
-
-| Command | Purpose |
+| Layer | Technology |
 | --- | --- |
-| `npm run dev` | Start local Vite dev server |
-| `npm run typecheck` | Run strict project-referenced TypeScript check (`tsc -b --noEmit`) |
-| `npm run test` | Run Vitest unit test suite |
-| `npm run build` | Typecheck + production Vite bundle with vendor chunk splitting |
-| `npm run preview` | Preview built `dist/` locally |
+| **Frontend Framework** | React 19 + Vite 6 + TypeScript (Strict Mode) |
+| **Styling & Design** | Tailwind CSS v4 + ShadCN UI patterns + Lucide Icons |
+| **State & Data Fetching** | TanStack Query v5 + React Context + React Hook Form + Zod |
+| **Routing** | React Router v7 |
+| **Backend & Database** | Supabase PostgreSQL + Row-Level Security (RLS) |
+| **Authentication** | Supabase Auth (Email & Password allowlist only) |
+| **Storage** | Supabase Private Storage (`voice-notes`, `receipts`, `attachments`) |
+| **PWA & Offline** | Custom Service Worker + Web App Manifest + Canvas icon generator |
+| **Hosting & CI/CD** | Vercel (Production edge deployments on `main`) |
+
+---
 
 ## Database Migrations
 
-Migrations live in `supabase/migrations/`:
+All schema definitions, triggers, and functions are tracked in `supabase/migrations/`:
 
-- `0001_org_rls_policies.sql` — Org-scoped RLS across all tables (applied)
-- `0002_two_founder_registration.sql` — `private.founder_allowlist` & `handle_new_user` gate enforcing exactly two founder accounts (applied)
-- `0003_storage_buckets.sql` — Private buckets (`voice-notes`, `receipts`, `attachments`) with `{organization_id}/` path policies (applied)
-- `0004_notifications_availability.sql` — `notifications`, `notification_preferences`, `availability_entries`, `is_active_org_member` (applied)
-- `0005_ai_priority_and_finance_rpcs.sql` — Additive task client/project links + AI priority fields + `task_priority_overrides` audit table + atomic pure-`NUMERIC` Finance RPCs
-- `0006_security_indexes_and_realtime.sql` — Active-member hardening on `post_journal_entry(p_entry_id)`, 15 composite hot-path indexes, and `supabase_realtime` publication on `public.notifications`
-- **`APPLY_ALL_PENDING_0005_0006.sql`** — Combined, idempotent one-paste script bundling `0005` + `0006` for Supabase SQL Editor
+| Migration File | Purpose & Contents |
+| --- | --- |
+| `0001_org_rls_policies.sql` | 105 RLS policies across all 74 tables. Standard tables get full CRUD for active members; financial tables deny `DELETE`; logs are append-only. |
+| `0002_two_founder_registration.sql` | Hard security gate: `private.founder_allowlist` stores the two founder emails. `private.handle_new_user()` auto-joins allowlisted signups to Resolvia and rejects non-allowlisted emails before row insertion. |
+| `0003_storage_buckets.sql` | 3 private buckets (`voice-notes` 25 MB, `receipts` 10 MB, `attachments` 50 MB) with UUID-checked `{organization_id}/` storage path RLS policies. |
+| `0004_notifications_availability.sql` | Recipient-scoped notification tables, user preferences, availability entries, and `public.is_active_org_member()` helper. |
+| `0005_ai_priority_and_finance_rpcs.sql` | Additive task client/project foreign keys, AI priority scoring columns, `task_priority_overrides` audit table, and atomic pure-`NUMERIC` finance RPCs. |
+| `0006_security_indexes_and_realtime.sql` | Security hardening for `post_journal_entry()`, 15 composite hot-path performance indexes, and Supabase Realtime publication on `public.notifications`. |
+| `0007_founder_auth_and_membership_sync.sql` | Founder credential synchronization, profile upsert, active Resolvia organization membership linking, and `public.ensure_founder_membership()` auto-healing RPC. |
+| **`APPLY_ALL_PENDING_0005_0006.sql`** | Combined, idempotent one-paste migration bundling migrations 0005 and 0006 for the Supabase SQL Editor. |
 
-> Note: Until `APPLY_ALL_PENDING_0005_0006.sql` is executed in Supabase SQL Editor, the frontend automatically detects missing optional columns/RPCs (`isMissingSchemaError`) and falls back gracefully without crashing.
+---
 
-## Optional: Deploy Live Gemini AI Edge Function
+## Voice Notes: Storage Quota Management & Reply Logic
 
-The AI Assistant works out of the box using a read-only RLS workspace engine. To enable natural-language Gemini (`gemini-2.5-flash`) synthesis on top of live RLS workspace data (keeping `GEMINI_API_KEY` strictly server-side):
+Because the Supabase free tier enforces a strict 500 MB total storage ceiling, the voice note system implements automated quota protection:
 
+1. **Storage Cleanup upon Deletion:** When a voice note is deleted, Taskmaster removes the audio binary from the `voice-notes` storage bucket in addition to the database record.
+2. **7-Day Auto-Cleanup After Listening:**
+   - Both founders share the workspace. When Founder A records an audio memo, Founder B is tracked as the recipient.
+   - When Founder B listens to the memo, the timestamp is recorded in `voice_note_listeners`.
+   - Cards display an active countdown badge (e.g. `Auto-deletes in 5d`).
+   - After 7 days have elapsed since the recipient listened, the background cleanup service automatically deletes both the storage file and database entry.
+3. **Task Conversion Protection:**
+   - If a voice note contains actionable work, clicking **Convert to task** converts it into an assigned task.
+   - Converted voice notes are permanently marked (`Task preserved`) and exempt from the 7-day auto-purge.
+4. **Voiceover Replies:**
+   - Clicking **Reply** opens the capture sheet with pre-populated context (`Re: [Title]`) and recorder linking.
+
+---
+
+## Progressive Web App (PWA) Installation
+
+Taskmaster is configured as a standalone Progressive Web App:
+
+- **Desktop (Chrome / Edge / Brave):** Look for the install icon in the browser address bar, or visit **Settings → App Installation** and click **Install App**.
+- **Mobile (Android):** Open in Chrome and select **Add to Home Screen** or click **Install App** in Settings.
+- **Mobile (iOS Safari):** Tap the **Share** button in Safari and select **Add to Home Screen**.
+- **Service Worker (`public/sw.js`):** Pre-caches application assets, enables instant subsequent loads, and provides an offline fallback screen while safely bypassing authenticated Supabase API calls.
+
+---
+
+## Local Development Setup
+
+### 1. Prerequisites
+- Node.js 20+
+- npm 10+
+- Supabase project access
+
+### 2. Installation
 ```bash
-supabase secrets set GEMINI_API_KEY=your_gemini_api_key
-supabase functions deploy ai-assistant
+git clone https://github.com/Resolviaai/taskmaster.git
+cd taskmaster
+npm install
 ```
 
-If the Edge Function is not deployed or unavailable, `src/services/assistant.service.ts` caches the fallback state per session and renders the deterministic RLS response with zero errors.
+### 3. Environment Configuration
+Create a `.env` file in the project root:
+```env
+VITE_SUPABASE_URL=https://dffnfmtlbevwnqstlqmg.supabase.co
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_publishable_key
+```
+*(Never place `service_role` keys in client-side `.env` files).*
 
-## Deployment Notes
+### 4. Running the App
+```bash
+npm run dev
+```
 
-- Live Vercel URL: `https://taskmaster-gamma-six.vercel.app`
-- Ensure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set in Vercel Environment Variables without trailing newlines.
-- On Vercel Hobby private repos, ensure git commits use the repository owner's author email (`resolviaai@gmail.com`) so GitHub pushes auto-deploy cleanly.
-- After both founders have registered and confirmed their accounts, disable **Allow new users to sign up** in Supabase Dashboard → Authentication → Sign In / Providers as belt-and-suspenders alongside the database allowlist.
+---
+
+## Development Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Starts local Vite development server with HMR |
+| `npm run build` | Runs strict TypeScript typecheck (`tsc -b`) and generates production bundle |
+| `npm run test` | Executes full Vitest unit test suite (226 tests) |
+| `npm run preview` | Locally serves production build from `dist/` |
+
+---
+
+## Deployment & Production Safeguards
+
+- **Vercel Hobby Git Requirement:** When pushing commits to GitHub, always use the repository owner's git author to ensure clean Vercel deployments:
+  ```bash
+  git commit --author="Rohit <resolviaai@gmail.com>" -m "feat: description"
+  ```
+- **Post-Registration Hardening:** After both founders have completed their initial login, navigate to **Supabase Dashboard → Authentication → Sign In / Providers** and disable **"Allow new users to sign up"**. This provides an additional security layer on top of the database allowlist trigger.
