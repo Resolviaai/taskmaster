@@ -11,6 +11,8 @@ import {
   Pencil,
   Play,
   RefreshCw,
+  Reply,
+  Trash2,
 } from 'lucide-react';
 
 import { StatusBadge } from '@/components/common';
@@ -36,6 +38,8 @@ export interface VoiceNoteCardProps {
   onConvertToTask: (entry: EnrichedVoiceNote) => void;
   onEdit: (entry: EnrichedVoiceNote) => void;
   onToggleArchive: (noteId: string, archived: boolean) => void;
+  onReply?: (entry: EnrichedVoiceNote) => void;
+  onDelete?: (entry: EnrichedVoiceNote) => void;
 }
 
 export function VoiceNoteCard({
@@ -46,6 +50,8 @@ export function VoiceNoteCard({
   onConvertToTask,
   onEdit,
   onToggleArchive,
+  onReply,
+  onDelete,
 }: VoiceNoteCardProps) {
   const { note, recorder, listenerStatuses, isListenedByCurrentUser } = entry;
 
@@ -57,6 +63,21 @@ export function VoiceNoteCard({
   const durationLabel = formatAudioDuration(note.duration_seconds);
   const fileSizeLabel = formatAudioFileSize(note.file_size);
   const isArchived = note.status === 'archived';
+  const isConverted = note.status === 'converted';
+
+  // 7-day auto-cleanup tracking:
+  // Eligible once the OTHER founder has listened, unless converted to a task.
+  const otherListener = listenerStatuses.find(
+    (ls) => ls.founder.userId !== note.recorded_by,
+  );
+  const otherListenedAt =
+    otherListener?.listened && otherListener.listenedAt
+      ? new Date(otherListener.listenedAt).getTime()
+      : null;
+  const daysSinceOtherListened =
+    otherListenedAt !== null ? (Date.now() - otherListenedAt) / (1000 * 60 * 60 * 24) : null;
+  const daysRemaining =
+    daysSinceOtherListened !== null ? Math.max(0, Math.ceil(7 - daysSinceOtherListened)) : null;
 
   const handleLoadAudio = async () => {
     if (!note.storage_path) return;
@@ -92,6 +113,19 @@ export function VoiceNoteCard({
             <div className="flex shrink-0 flex-wrap items-center gap-1.5">
               {!isListenedByCurrentUser && !isArchived ? (
                 <Badge variant="warn">New</Badge>
+              ) : null}
+              {isConverted ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  Task preserved
+                </span>
+              ) : daysRemaining !== null ? (
+                <span
+                  title={`Listened by ${otherListener?.firstName ?? 'partner'}. Auto-purges after 7 days to preserve 500 MB quota.`}
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"
+                >
+                  <Clock className="h-3 w-3" aria-hidden="true" />
+                  <span>{daysRemaining === 0 ? 'Purging soon' : `Auto-deletes in ${daysRemaining}d`}</span>
+                </span>
               ) : null}
               <StatusBadge domain="voice_note" status={note.status} />
             </div>
@@ -208,16 +242,31 @@ export function VoiceNoteCard({
 
       {/* Footer Actions */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-        <Button
-          variant="tinted"
-          size="sm"
-          className="min-h-[44px]"
-          disabled={isUpdating}
-          onClick={() => onConvertToTask(entry)}
-        >
-          <ListTodo className="h-4 w-4" aria-hidden="true" />
-          <span>Convert to task</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="tinted"
+            size="sm"
+            className="min-h-[44px]"
+            disabled={isUpdating}
+            onClick={() => onConvertToTask(entry)}
+          >
+            <ListTodo className="h-4 w-4" aria-hidden="true" />
+            <span>Convert to task</span>
+          </Button>
+
+          {onReply ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="min-h-[44px]"
+              disabled={isUpdating}
+              onClick={() => onReply(entry)}
+            >
+              <Reply className="h-4 w-4" aria-hidden="true" />
+              <span>Reply</span>
+            </Button>
+          ) : null}
+        </div>
 
         <div className="flex items-center gap-1.5">
           {!isListenedByCurrentUser ? (
@@ -258,6 +307,19 @@ export function VoiceNoteCard({
               <Archive className="h-4 w-4" aria-hidden="true" />
             )}
           </button>
+
+          {onDelete ? (
+            <button
+              type="button"
+              aria-label="Delete voice note"
+              title="Permanently delete voice note & free storage"
+              disabled={isUpdating}
+              onClick={() => onDelete(entry)}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
       </div>
     </article>

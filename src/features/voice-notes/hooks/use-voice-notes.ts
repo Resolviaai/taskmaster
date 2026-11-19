@@ -9,6 +9,7 @@ import type {
 } from '@/schemas/voice-notes.schema';
 import {
   convertVoiceNoteToTask,
+  deleteVoiceNote,
   fetchVoiceNotesWorkspace,
   recordVoiceNoteListened,
   updateVoiceNote,
@@ -148,6 +149,32 @@ export function useConvertVoiceNoteToTask(
     onError: (err) => {
       toast.error({
         title: 'Could not convert to task',
+        description: normalizeSupabaseError(err).message,
+      });
+    },
+  });
+}
+
+export function useDeleteVoiceNote(organizationId: string | undefined) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation({
+    mutationFn: async (params: { noteId: string; storagePath: string | null }) => {
+      if (!organizationId) throw new Error('Session is not ready.');
+      return deleteVoiceNote({
+        organizationId,
+        noteId: params.noteId,
+        storagePath: params.storagePath,
+      });
+    },
+    onSuccess: () => {
+      toast.success('Voice note deleted and storage freed');
+      void queryClient.invalidateQueries({ queryKey: queryKeys.voiceNotes.all });
+    },
+    onError: (err) => {
+      toast.error({
+        title: 'Could not delete voice note',
         description: normalizeSupabaseError(err).message,
       });
     },

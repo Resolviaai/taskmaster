@@ -322,3 +322,106 @@ export async function convertVoiceNoteToTask(params: {
     },
   });
 }
+
+/**
+ * Permanently deletes a voice note and its binary audio file in Supabase Storage.
+ * 1. Removes the audio file from the private `voice-notes` bucket (frees up 500 MB quota).
+ * 2. Deletes listener records.
+ * 3. Deletes the voice note row from the database.
+ */
+export async function deleteVoiceNote(params: {
+  organizationId: string;
+  noteId: string;
+  storagePath: string | null;
+}): Promise<void> {
+  // 1. Storage cleanup (frees 500 MB bucket quota)
+  if (params.storagePath) {
+    try {
+      await deleteOrgFile('voice-notes', params.storagePath);
+    } catch (err) {
+      console.warn('[voice-notes.service] audio storage removal warning:', err);
+    }
+  }
+
+  // 2. Child listeners cleanup (guarantees no foreign key violation)
+  try {
+    await supabase
+      .from('voice_note_listeners')
+      .delete()
+      .eq('organization_id', params.organizationId)
+      .eq('voice_note_id', params.noteId);
+  } catch (err) {
+    console.warn('[voice-notes.service] listener rows deletion warning:', err);
+  }
+
+  // 3. Database row deletion
+  const { error } = await supabase
+    .from('voice_notes')
+    .delete()
+    .eq('organization_id', params.organizationId)
+    .eq('id', params.noteId);
+
+  if (error) throw normalizeSupabaseError(error);
+}
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Automatically checks for voice notes that were listened to by the other founder
+ * at least 7 days ago and have not been converted to a task. Deletes them to preserve
+ * the 500 MB storage quota.
+ */
+export async function cleanupExpiredVoiceNotes(organizationId: string): Promise<number> {
+  try {
+    const [notesRes, listenersRes] = await Promise.all([
+      supabase
+        .from('voice_notes')
+        .select('id,storage_path,recorded_by,status,title')
+        .eq('organization_id', organizationId)
+        .neq('status', 'converted'),
+      supabase
+        .from('voice_note_listeners')
+        .select('voice_note_id,user_id,listened_at')
+        .eq('organization_id', organizationId)
+        .not('listened_at', 'is', null),
+    ]);
+
+    if (notesRes.error || listenersRes.error || !notesRes.data || !listenersRes.data) {
+      return 0;
+    }
+
+    const now = Date.now();
+    const expiredNotes: { id: string; storage_path: string | null }[] = [];
+
+    for (const note of notesRes.data) {
+      // Find listening record by the OTHER founder (user_id !== recorded_by)
+      const otherListener = listenersRes.data.find(
+        (l) => l.voice_note_id === note.id && l.user_id !== note.recorded_by && l.listened_at,
+      );
+
+      if (otherListener && otherListener.listened_at) {
+        const listenedTime = new Date(otherListener.listened_at).getTime();
+        if (Number.isFinite(listenedTime) && now - listenedTime >= SEVEN_DAYS_MS) {
+          expiredNotes.push({ id: note.id, storage_path: note.storage_path });
+        }
+      }
+    }
+
+    for (const note of expiredNotes) {
+      await deleteVoiceNote({
+        organizationId,
+        noteId: note.id,
+        storagePath: note.storage_path,
+      });
+    }
+
+    if (expiredNotes.length > 0) {
+      console.info(`[voice-notes] Auto-cleaned ${expiredNotes.length} expired voice note(s).`);
+    }
+
+    return expiredNotes.length;
+  } catch (err) {
+    console.warn('[voice-notes] auto-cleanup error:', err);
+    return 0;
+  }
+}

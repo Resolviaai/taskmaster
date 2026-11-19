@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Info,
   Mic,
+  Reply,
   RotateCcw,
   Square,
   Upload,
@@ -29,6 +30,7 @@ export interface RecordUploadSheetProps {
   onClose: () => void;
   isUploading: boolean;
   onUpload: (file: File, metadata: CreateVoiceNoteMetadataInput) => Promise<void>;
+  replyTo?: { noteId: string; title: string; recorderName: string } | null;
 }
 
 type CaptureTab = 'record' | 'upload';
@@ -64,6 +66,7 @@ export function RecordUploadSheet({
   onClose,
   isUploading,
   onUpload,
+  replyTo,
 }: RecordUploadSheetProps) {
   const [tab, setTab] = React.useState<CaptureTab>('record');
   const [title, setTitle] = React.useState('');
@@ -124,11 +127,15 @@ export function RecordUploadSheet({
       setMicError(null);
       setRecordingSeconds(0);
       setTab(supportsRecording ? 'record' : 'upload');
+    } else if (replyTo) {
+      const cleanTitle = replyTo.title.replace(/^Re:\s*/i, '');
+      setTitle(`Re: ${cleanTitle}`);
+      setDescription(`In reply to "${replyTo.title}" from ${replyTo.recorderName}`);
     }
     return () => {
       stopTracksAndTimer();
     };
-  }, [open, stopTracksAndTimer, clearAudioSelection, supportsRecording]);
+  }, [open, replyTo, stopTracksAndTimer, clearAudioSelection, supportsRecording]);
 
   // Revoke object URL on unmount
   React.useEffect(() => {
@@ -290,6 +297,16 @@ export function RecordUploadSheet({
         onSubmit={(e) => void handleSubmit(e)}
         className="space-y-4"
       >
+        {replyTo ? (
+          <div className="flex items-center gap-2.5 rounded-sm bg-secondary px-3.5 py-2.5 text-[13px] border border-border">
+            <Reply className="h-4 w-4 shrink-0 text-green-700 dark:text-green-300" aria-hidden="true" />
+            <span className="text-muted-foreground truncate">
+              Replying to <strong className="font-semibold text-foreground">{replyTo.title}</strong>{' '}
+              <span className="text-faint">({replyTo.recorderName})</span>
+            </span>
+          </div>
+        ) : null}
+
         {/* Honest manual-notes-only notice */}
         <div className="flex items-start gap-2.5 rounded-sm bg-secondary/70 px-3.5 py-2.5 text-[12px] text-muted-foreground">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-green-700 dark:text-green-300" aria-hidden="true" />

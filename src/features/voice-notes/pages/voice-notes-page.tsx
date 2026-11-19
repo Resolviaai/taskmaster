@@ -10,6 +10,7 @@ import {
 
 import {
   CardListSkeleton,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   FilterChips,
@@ -22,9 +23,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/hooks/use-session';
 import { cn } from '@/lib/utils';
 import type { VoiceNoteFilterChip } from '@/schemas/voice-notes.schema';
-import type { VoiceNoteRow } from '@/services/voice-notes.service';
+import {
+  cleanupExpiredVoiceNotes,
+  type VoiceNoteRow,
+} from '@/services/voice-notes.service';
 import {
   useConvertVoiceNoteToTask,
+  useDeleteVoiceNote,
   useMarkVoiceNoteListened,
   useUpdateVoiceNote,
   useUploadVoiceNote,
@@ -57,15 +62,29 @@ export function VoiceNotesPage() {
   const [captureOpen, setCaptureOpen] = React.useState(false);
   const [editingNote, setEditingNote] = React.useState<VoiceNoteRow | null>(null);
   const [convertingEntry, setConvertingEntry] = React.useState<EnrichedVoiceNote | null>(null);
+  const [deletingEntry, setDeletingEntry] = React.useState<EnrichedVoiceNote | null>(null);
+  const [replyingTo, setReplyingTo] = React.useState<{
+    noteId: string;
+    title: string;
+    recorderName: string;
+  } | null>(null);
 
   const workspaceQuery = useVoiceNotesWorkspace(organizationId);
   const uploadMutation = useUploadVoiceNote(organizationId, currentUserId ?? undefined);
   const updateMutation = useUpdateVoiceNote(organizationId);
+  const deleteMutation = useDeleteVoiceNote(organizationId);
   const listenedMutation = useMarkVoiceNoteListened(organizationId, currentUserId ?? undefined);
   const convertTaskMutation = useConvertVoiceNoteToTask(
     organizationId,
     currentUserId ?? undefined,
   );
+
+  // Auto-clean voice notes listened to 7+ days ago (except converted tasks)
+  React.useEffect(() => {
+    if (organizationId) {
+      void cleanupExpiredVoiceNotes(organizationId);
+    }
+  }, [organizationId]);
 
   const enrichedNotes = React.useMemo(() => {
     if (!workspaceQuery.data) return [];
@@ -123,7 +142,10 @@ export function VoiceNotesPage() {
 
             <Button
               variant="primary"
-              onClick={() => setCaptureOpen(true)}
+              onClick={() => {
+                setReplyingTo(null);
+                setCaptureOpen(true);
+              }}
               className="min-h-[44px]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -214,7 +236,7 @@ export function VoiceNotesPage() {
               key={entry.note.id}
               entry={entry}
               timeZone={timeZone}
-              isUpdating={updateMutation.isPending}
+              isUpdating={updateMutation.isPending || deleteMutation.isPending}
               onRecordListened={(voiceNoteId, completed) =>
                 listenedMutation.mutate({ voiceNoteId, completed })
               }
@@ -227,6 +249,15 @@ export function VoiceNotesPage() {
                   successMessage: archive ? 'Voice note archived' : 'Voice note restored',
                 })
               }
+              onReply={(e) => {
+                setReplyingTo({
+                  noteId: e.note.id,
+                  title: e.note.title ?? e.note.file_name ?? 'Voice memo',
+                  recorderName: e.recorder?.fullName ?? e.recorder?.email ?? 'Co-founder',
+                });
+                setCaptureOpen(true);
+              }}
+              onDelete={(e) => setDeletingEntry(e)}
             />
           ))}
         </div>
@@ -235,7 +266,11 @@ export function VoiceNotesPage() {
       {/* Record / Upload Modal */}
       <RecordUploadSheet
         open={captureOpen}
-        onClose={() => setCaptureOpen(false)}
+        onClose={() => {
+          setCaptureOpen(false);
+          setReplyingTo(null);
+        }}
+        replyTo={replyingTo}
         isUploading={uploadMutation.isPending}
         onUpload={async (file, metadata) => {
           await uploadMutation.mutateAsync({ file, metadata });
@@ -267,6 +302,29 @@ export function VoiceNotesPage() {
         isSubmitting={convertTaskMutation.isPending}
         onConvert={async (input) => {
           await convertTaskMutation.mutateAsync(input);
+        }}
+      />
+
+      {/* Delete Voice Note Confirmation Dialog */}
+      <ConfirmDialog
+        open={Boolean(deletingEntry)}
+        onClose={() => setDeletingEntry(null)}
+        tone="destructive"
+        title="Permanently delete voice note?"
+        description={`This will delete "${deletingEntry?.note.title ?? 'Untitled memo'}" and permanently remove its audio file from storage to free up your 500 MB quota. This action cannot be undone.`}
+        confirmLabel={deleteMutation.isPending ? 'Deleting…' : 'Delete note'}
+        isLoading={deleteMutation.isPending}
+        onConfirm={async () => {
+          if (!deletingEntry) return;
+          try {
+            await deleteMutation.mutateAsync({
+              noteId: deletingEntry.note.id,
+              storagePath: deletingEntry.note.storage_path,
+            });
+            setDeletingEntry(null);
+          } catch {
+            // Handled by toast in mutation hook
+          }
         }}
       />
     </div>
