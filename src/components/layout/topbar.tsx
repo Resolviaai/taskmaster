@@ -1,10 +1,11 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Moon, Search, Sun } from 'lucide-react';
+import { Bell, Moon, Search, Send, Sun } from 'lucide-react';
 import { useDashboardUnreadNotifications } from '@/hooks/use-dashboard-notifications';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { initialsOf } from '@/lib/format';
 import { Button } from '@/components/ui/button';
+import { openSendNotificationModal } from '@/features/notifications/components/global-send-notification-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -71,6 +72,17 @@ export function Topbar({ onOpenSearch }: TopbarProps) {
           {shortcutLabel}
         </kbd>
       </button>
+
+      <Button
+        variant="secondary"
+        size="iconLg"
+        className="shadow-float"
+        aria-label="Send notification to co-founder"
+        title="Send notification / nudge to co-founder"
+        onClick={openSendNotificationModal}
+      >
+        <Send className="h-4 w-4" aria-hidden="true" />
+      </Button>
 
       <Button
         variant="secondary"

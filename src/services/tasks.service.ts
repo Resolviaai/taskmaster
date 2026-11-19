@@ -694,6 +694,26 @@ export async function createTask(params: {
     if (assigneeError) {
       console.error('[tasks.service] initial assignees insert failed:', assigneeError.message);
     }
+
+    // Auto-notify assigned co-founder
+    try {
+      for (const uid of uniqueAssignees) {
+        if (uid !== params.userId) {
+          await supabase.from('notifications').insert({
+            organization_id: params.organizationId,
+            recipient_user_id: uid,
+            type: 'task_assigned',
+            title: `Task assigned: ${createdTask!.title}`,
+            body: `You were assigned to "${createdTask!.title}" (${createdTask!.priority.toUpperCase()}).`,
+            entity_type: 'task',
+            entity_id: createdTask!.id,
+            priority: createdTask!.priority === 'urgent' ? 'urgent' : 'high',
+          });
+        }
+      }
+    } catch (notifErr) {
+      console.warn('[tasks.service] assignment notification dispatch warning:', notifErr);
+    }
   }
 
   await appendTaskActivity({

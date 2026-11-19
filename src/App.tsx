@@ -95,6 +95,9 @@ const AiAssistantPage = lazyWithRetry(() =>
 const SettingsPage = lazyWithRetry(() =>
   import('@/features/settings/pages/settings-page').then((m) => ({ default: m.SettingsPage })),
 );
+const ExamPrepPage = lazyWithRetry(() =>
+  import('@/features/exam-prep/pages/exam-prep-page').then((m) => ({ default: m.ExamPrepPage })),
+);
 const TokenPreview = lazyWithRetry(() =>
   import('@/pages/token-preview').then((m) => ({ default: m.TokenPreview })),
 );
@@ -159,6 +162,7 @@ export default function App() {
             <Route index element={<DashboardPage />} />
 
             {/* Wave 1 — Core Work & CRM */}
+            <Route path="/exam-prep" element={<ExamPrepPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/tasks/:id" element={<TasksPage />} />
             <Route path="/clients" element={<ClientsPage />} />

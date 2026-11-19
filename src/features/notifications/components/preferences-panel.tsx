@@ -1,9 +1,15 @@
 import * as React from 'react';
-import { BellRing } from 'lucide-react';
+import { BellRing, CheckCircle2, Laptop } from 'lucide-react';
 
 import { CardListSkeleton, ErrorState } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { IconTile } from '@/components/ui/icon-tile';
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+  showBrowserNotification,
+} from '@/lib/browser-notifications';
 import { cn } from '@/lib/utils';
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -41,6 +47,10 @@ export function NotificationPreferencesPanel({
   onRetry,
   onToggle,
 }: NotificationPreferencesPanelProps) {
+  const [browserPermission, setBrowserPermission] = React.useState<NotificationPermission>(() =>
+    getNotificationPermission(),
+  );
+
   const effectiveValues: NotificationPreferencesValues = React.useMemo(
     () => ({
       task_updates: preferences?.task_updates ?? DEFAULT_NOTIFICATION_PREFERENCES.task_updates,
@@ -70,6 +80,81 @@ export function NotificationPreferencesPanel({
 
   return (
     <div className="space-y-4">
+      {/* Native Browser / OS Push Notifications */}
+      <Card className="p-4 md:p-5 dark:border dark:border-border">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <IconTile tint="neutral" size="md">
+              <Laptop className="h-5 w-5" aria-hidden="true" />
+            </IconTile>
+            <div>
+              <h2 className="text-h2 text-foreground">Desktop & Mobile Push Alerts</h2>
+              <p className="mt-0.5 text-meta text-muted-foreground">
+                Get native Windows, macOS, Android, and iOS notifications even when Taskmaster is in the background or minimized.
+              </p>
+              <div className="mt-2 flex items-center gap-2">
+                <span className="text-[11px] font-semibold text-muted-foreground">Status:</span>
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold',
+                    browserPermission === 'granted'
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      : browserPermission === 'denied'
+                        ? 'bg-rose-500/10 text-rose-500'
+                        : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                  )}
+                >
+                  {browserPermission === 'granted' ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Permission Granted
+                    </>
+                  ) : browserPermission === 'denied' ? (
+                    'Blocked in Browser'
+                  ) : (
+                    'Not Enabled Yet'
+                  )}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="shrink-0 flex items-center gap-2">
+            {browserPermission !== 'granted' ? (
+              <Button
+                variant="primary"
+                size="sm"
+                className="min-h-[44px]"
+                onClick={async () => {
+                  const res = await requestNotificationPermission();
+                  setBrowserPermission(res);
+                  if (res === 'granted') {
+                    showBrowserNotification('Taskmaster Alerts Enabled!', {
+                      body: 'You will now receive native OS alerts when your co-founder sends a memo or assigns a task.',
+                    });
+                  }
+                }}
+              >
+                Enable Push Alerts
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="min-h-[44px]"
+                onClick={() => {
+                  showBrowserNotification('Test Notification from Taskmaster', {
+                    body: 'Native OS notifications are active and working!',
+                  });
+                }}
+              >
+                Send Test Alert
+              </Button>
+            )}
+          </div>
+        </div>
+      </Card>
+
       <Card className="p-0 overflow-hidden dark:border dark:border-border">
         <div className="flex items-start gap-3 border-b border-border px-4 py-4 md:px-5">
           <IconTile tint="green" size="md">

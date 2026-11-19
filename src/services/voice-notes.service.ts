@@ -188,6 +188,36 @@ export async function uploadAndCreateVoiceNote(params: {
       .single();
 
     if (error) throw normalizeSupabaseError(error);
+
+    // Auto-notify co-founder about new voice memo
+    try {
+      const { data: members } = await supabase
+        .from('organization_members')
+        .select('user_id')
+        .eq('organization_id', params.organizationId)
+        .eq('status', 'active')
+        .neq('user_id', params.userId);
+
+      if (members && members.length > 0) {
+        for (const m of members) {
+          await supabase.from('notifications').insert({
+            organization_id: params.organizationId,
+            recipient_user_id: m.user_id,
+            type: 'nudge',
+            title: `New voice memo: ${values.title}`,
+            body: values.description
+              ? `Memo: ${values.description.slice(0, 100)}`
+              : 'New voice memo recorded for you.',
+            entity_type: 'voice_note',
+            entity_id: data.id,
+            priority: 'normal',
+          });
+        }
+      }
+    } catch (notifErr) {
+      console.warn('[voice-notes] auto-notification dispatch warning:', notifErr);
+    }
+
     return data as VoiceNoteRow;
   } catch (err) {
     // Best-effort cleanup of orphan storage object

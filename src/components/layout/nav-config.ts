@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarCheck,
   Folder,
+  GraduationCap,
   Home,
   IndianRupee,
   Inbox,
@@ -57,7 +58,10 @@ export const MORE_SLOT: NavItem = { label: 'More', path: '', icon: LayoutGrid };
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Overview',
-    items: [{ label: 'Dashboard', path: '/', icon: Home }],
+    items: [
+      { label: 'Dashboard', path: '/', icon: Home },
+      { label: 'Exam Prep', path: '/exam-prep', icon: GraduationCap },
+    ],
   },
   {
     label: 'Work',

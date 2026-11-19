@@ -42,7 +42,8 @@ Taskmaster connects all company operations into one responsive, PWA-enabled plat
 - **Money Goals:** Target-based financial progress tracker, milestone pacing, and live progress bars for monthly revenue targets.
 - **Important Details Vault:** Encrypted, sensitivity-gated repository for company credentials, tax IDs, and agreements. Access-logged with version history and zero `DELETE` permission.
 
-### Alignment & Platform Tools
+### Alignment & Personal Mastery
+- **Exam Prep Hub:** Personalized study platform with role-based tracks: **Railway Track (Rohit)** and **JEE Track (Aadarsh)**. Includes a Mistakes Notebook (book name, page number, question #, error type, correct concept), Daily Question Targets & Streaks (with co-founder accountability), Mock Test & Negative Marking Analytics, Chapter Mastery Checklist, and Formula & Facts Vault.
 - **Knowledge / SOP Library:** Company documentation, standard operating procedures, markdown viewing, category filtering, and search.
 - **Team & Availability:** Weekly working schedules, planned leaves, active status indicators, and founder time-zone coordination.
 - **AI Assistant:** Operational copilot respecting database RLS. Runs a read-only deterministic workspace engine with optional server-side Gemini Edge Function integration.
@@ -80,6 +81,7 @@ All schema definitions, triggers, and functions are tracked in `supabase/migrati
 | `0005_ai_priority_and_finance_rpcs.sql` | Additive task client/project foreign keys, AI priority scoring columns, `task_priority_overrides` audit table, and atomic pure-`NUMERIC` finance RPCs. |
 | `0006_security_indexes_and_realtime.sql` | Security hardening for `post_journal_entry()`, 15 composite hot-path performance indexes, and Supabase Realtime publication on `public.notifications`. |
 | `0007_founder_auth_and_membership_sync.sql` | Founder credential synchronization, profile upsert, active Resolvia organization membership linking, and `public.ensure_founder_membership()` auto-healing RPC. |
+| `0008_exam_prep_hub.sql` | Exam preparation schema: `exam_mistakes` (notebook with book/page/Q#), `exam_mock_tests`, `exam_daily_logs`, `exam_syllabus_progress`, and `exam_formula_facts` with full RLS. |
 | **`APPLY_ALL_PENDING_0005_0006.sql`** | Combined, idempotent one-paste migration bundling migrations 0005 and 0006 for the Supabase SQL Editor. |
 
 ---

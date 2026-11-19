@@ -26,6 +26,7 @@ import {
   type NotificationRow,
 } from '@/services/notifications.service';
 import { useMarkNotificationRead } from '@/features/notifications/hooks/use-notifications';
+import { showBrowserNotification } from '@/lib/browser-notifications';
 import {
   hasOpenModalOrDialog,
   MASCOT_PEEK_PREVIEW_EVENT,
@@ -271,6 +272,13 @@ export function MascotNotificationCenter() {
           if (!row || row.organization_id !== organizationId) return;
 
           enqueueNotifications([row]);
+
+          const targetHref = resolveNotificationHref(row.entity_type, row.entity_id);
+          showBrowserNotification(row.title, {
+            body: row.body ?? undefined,
+            tag: row.id,
+            data: { url: targetHref ?? undefined },
+          });
           void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
           void queryClient.invalidateQueries({
             queryKey: queryKeys.notifications.unreadCount(organizationId, userId),
