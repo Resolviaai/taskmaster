@@ -97,9 +97,10 @@ export function TaskRow({
   return (
     <div
       className={cn(
-        'group relative flex items-start gap-2 rounded-md bg-card p-3.5 shadow-card transition-all duration-150 ease-brand',
-        'hover:shadow-float dark:border dark:border-border',
-        selected && 'ring-2 ring-ring bg-green-50/40 dark:bg-accent/40',
+        'group relative flex items-start gap-2 rounded-md border border-border/70 bg-card p-3.5 shadow-card transition-all duration-150 ease-brand',
+        'hover:border-border hover:shadow-float',
+        'dark:border-white/10 dark:hover:border-white/20',
+        selected && 'ring-2 ring-ring border-primary/50 bg-accent/40',
         isCompleted && 'opacity-75',
       )}
     >
@@ -124,8 +125,8 @@ export function TaskRow({
           className={cn(
             'flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors duration-150',
             isCompleted
-              ? 'border-green-600 bg-green-600 text-white dark:border-green-400 dark:bg-green-500'
-              : 'border-muted-foreground/75 bg-transparent group-hover:border-green-600 dark:border-muted-foreground/75',
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-muted-foreground/75 bg-transparent group-hover:border-primary',
           )}
         >
           {isCompleted ? <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" /> : null}
@@ -156,8 +157,8 @@ export function TaskRow({
             {dueLabel ? (
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 font-medium tabular-nums',
-                  isOverdue ? 'text-red-600 dark:text-pill-danger-text font-semibold' : 'text-faint',
+                  'inline-flex items-center gap-1 font-mono font-medium tabular-nums',
+                  isOverdue ? 'text-pill-danger-text font-semibold' : 'text-faint',
                 )}
               >
                 <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -166,7 +167,7 @@ export function TaskRow({
             ) : null}
 
             {durationLabel ? (
-              <span className="inline-flex items-center gap-1 text-faint tabular-nums">
+              <span className="inline-flex items-center gap-1 font-mono text-faint tabular-nums">
                 <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{durationLabel}</span>
               </span>

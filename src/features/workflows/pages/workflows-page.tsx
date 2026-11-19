@@ -19,9 +19,11 @@ import {
   PageHeader,
   ProgressBar,
   SearchInput,
+  SegmentedTabs,
   StatusBadge,
   useToast,
   type FilterChipOption,
+  type SegmentedTabItem,
 } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { IconTile } from '@/components/ui/icon-tile';
@@ -323,6 +325,14 @@ export function WorkflowsPage() {
   /* Main Directory (Segmented: Active Runs vs Templates)                     */
   /* ------------------------------------------------------------------------ */
 
+  const workflowSectionTabs: readonly SegmentedTabItem<TopSection>[] = React.useMemo(
+    () => [
+      { value: 'runs', label: 'Active runs', icon: Play, count: activeRunsCount },
+      { value: 'templates', label: 'Blueprints & templates', icon: FileCode2, count: templates.length },
+    ],
+    [activeRunsCount, templates.length],
+  );
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -356,45 +366,12 @@ export function WorkflowsPage() {
       />
 
       {/* Top Segmented Toggle: Active Runs vs Templates */}
-      <div
-        role="group"
-        aria-label="Workflow workspace view"
-        className="inline-flex w-full rounded-full bg-secondary p-1 sm:w-auto"
-      >
-        <button
-          type="button"
-          aria-pressed={topSection === 'runs'}
-          onClick={() => switchTopSection('runs')}
-          className={cn(
-            'inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-all duration-150 sm:flex-initial',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            topSection === 'runs'
-              ? 'bg-card text-foreground shadow-card'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          <Play className="h-4 w-4" aria-hidden="true" />
-          <span>Active runs</span>
-          <span className="tabular-nums opacity-80">({activeRunsCount})</span>
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={topSection === 'templates'}
-          onClick={() => switchTopSection('templates')}
-          className={cn(
-            'inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-all duration-150 sm:flex-initial',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            topSection === 'templates'
-              ? 'bg-card text-foreground shadow-card'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          <FileCode2 className="h-4 w-4" aria-hidden="true" />
-          <span>Templates</span>
-          <span className="tabular-nums opacity-80">({templates.length})</span>
-        </button>
-      </div>
+      <SegmentedTabs
+        ariaLabel="Workflow workspace view"
+        tabs={workflowSectionTabs}
+        value={topSection}
+        onChange={switchTopSection}
+      />
 
       {/* Search & Status Filter Bar */}
       <div className="space-y-3">
@@ -479,10 +456,10 @@ export function WorkflowsPage() {
                 type="button"
                 onClick={() => openRunDetail(run.id)}
                 className={cn(
-                  'group flex flex-col justify-between rounded-md bg-card p-4 text-left shadow-card transition-all duration-150 ease-brand md:p-5',
-                  'hover:-translate-y-0.5 hover:shadow-float active:scale-[0.99] motion-reduce:transform-none',
+                  'group flex flex-col justify-between rounded-md border border-border/70 bg-card p-4 text-left shadow-card transition-all duration-150 ease-brand md:p-5',
+                  'hover:-translate-y-0.5 hover:border-border hover:shadow-float active:scale-[0.99] motion-reduce:transform-none',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                  'dark:border dark:border-border',
+                  'dark:border-white/10 dark:hover:border-white/20',
                 )}
               >
                 <div className="w-full">
@@ -495,7 +472,7 @@ export function WorkflowsPage() {
                         <GitBranch className="h-5 w-5" aria-hidden="true" />
                       </IconTile>
                       <div className="min-w-0">
-                        <h2 className="line-clamp-2 text-[15px] font-semibold text-foreground group-hover:text-green-800 dark:group-hover:text-green-300">
+                        <h2 className="line-clamp-2 text-[15px] font-semibold text-foreground group-hover:text-primary">
                           {run.name}
                         </h2>
                         <p className="mt-0.5 truncate text-meta text-muted-foreground">
@@ -580,7 +557,7 @@ export function WorkflowsPage() {
             return (
               <div
                 key={tpl.id}
-                className="flex flex-col justify-between rounded-md bg-card p-4 shadow-card transition-shadow duration-150 hover:shadow-float dark:border dark:border-border md:p-5"
+                className="flex flex-col justify-between rounded-md border border-border/70 bg-card p-4 shadow-card transition-all duration-150 hover:border-border hover:shadow-float dark:border-white/10 dark:hover:border-white/20 md:p-5"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -593,7 +570,7 @@ export function WorkflowsPage() {
                         <FileCode2 className="h-5 w-5" aria-hidden="true" />
                       </IconTile>
                       <div className="min-w-0">
-                        <h2 className="line-clamp-2 text-[15px] font-semibold text-foreground hover:text-green-800 dark:hover:text-green-300">
+                        <h2 className="line-clamp-2 text-[15px] font-semibold text-foreground hover:text-primary">
                           {tpl.name}
                         </h2>
                         <p className="mt-0.5 truncate text-meta text-muted-foreground">

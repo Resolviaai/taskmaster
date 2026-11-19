@@ -228,7 +228,7 @@ export function KnowledgePage() {
               aria-label="Filter by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-11 w-full appearance-none rounded-full border border-input bg-card pl-10 pr-9 text-[13px] font-medium text-foreground shadow-card transition-colors focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
+              className="h-11 w-full appearance-none rounded-full border border-input bg-secondary/40 pl-10 pr-9 text-[13px] font-medium text-foreground shadow-card transition-colors focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="all">All categories</option>
               <option value="uncategorized">Uncategorized</option>
@@ -253,7 +253,7 @@ export function KnowledgePage() {
               aria-label="Filter by tag"
               value={tagFilter}
               onChange={(e) => setTagFilter(e.target.value)}
-              className="h-11 w-full appearance-none rounded-full border border-input bg-card pl-10 pr-9 text-[13px] font-medium text-foreground shadow-card transition-colors focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
+              className="h-11 w-full appearance-none rounded-full border border-input bg-secondary/40 pl-10 pr-9 text-[13px] font-medium text-foreground shadow-card transition-colors focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="all">All tags</option>
               {tags.map((tag) => (
@@ -318,10 +318,10 @@ export function KnowledgePage() {
               key={doc.id}
               to={`/knowledge/${doc.id}`}
               className={cn(
-                'group flex flex-col justify-between rounded-md bg-card p-4 text-card-foreground shadow-card transition-all duration-150 ease-brand md:p-5',
-                'hover:-translate-y-0.5 hover:shadow-float active:scale-[0.99] motion-reduce:transform-none',
+                'group flex flex-col justify-between rounded-md border border-border/70 bg-card p-4 text-card-foreground shadow-card transition-all duration-150 ease-brand md:p-5',
+                'hover:-translate-y-0.5 hover:border-border hover:shadow-float active:scale-[0.99] motion-reduce:transform-none',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                'dark:border dark:border-border',
+                'dark:border-white/10 dark:hover:border-white/20',
               )}
             >
               <div>

@@ -79,7 +79,7 @@ export function InboxItemCard({
   const resourceConversions = conversions.filter((c) => c.resource_id !== null);
 
   return (
-    <article className="rounded-md bg-card p-4 shadow-card transition-all duration-150 ease-brand hover:shadow-float dark:border dark:border-border space-y-3">
+    <article className="rounded-md border border-border/70 bg-card p-4 shadow-card transition-all duration-150 ease-brand hover:border-border hover:shadow-float dark:border-white/10 dark:hover:border-white/20 space-y-3">
       {/* Header Row */}
       <div className="flex items-start gap-3">
         <IconTile tint={tint} size="md" className="mt-0.5 shrink-0">

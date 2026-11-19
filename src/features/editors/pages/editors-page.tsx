@@ -24,6 +24,7 @@ import {
   PageHeader,
   ProgressBar,
   SearchInput,
+  SegmentedTabs,
   StatusBadge,
   useToast,
 } from '@/components/common';
@@ -236,7 +237,7 @@ export function EditorsPage() {
             ) : editorsQuery.error ? (
               <p className="text-meta text-pill-danger-text">Unable to load</p>
             ) : (
-              <p className="text-stat text-foreground tabular-nums">{rosterCounts.active ?? 0}</p>
+              <p className="text-stat text-foreground font-mono tabular-nums">{rosterCounts.active ?? 0}</p>
             )}
             <p className="text-[12px] font-medium text-muted-foreground">Active editors</p>
           </div>
@@ -290,15 +291,14 @@ export function EditorsPage() {
       </section>
 
       {/* Top section tabs: Roster vs Payables */}
-      <FilterChips
+      <SegmentedTabs
         ariaLabel="Editors sections"
-        options={[
+        tabs={[
           { value: 'roster', label: 'Roster', count: editors.length },
           { value: 'payables', label: 'Payables', count: openPayablesCount },
         ]}
         value={activeTab}
         onChange={setActiveTab}
-        activeTone="lime"
       />
 
       {/* ROSTER TAB */}

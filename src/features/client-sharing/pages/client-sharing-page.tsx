@@ -333,37 +333,37 @@ export function ClientSharingPage() {
                 onClick={() =>
                   setStatusFilter((prev) => (prev === 'pending' ? 'all' : 'pending'))
                 }
-                className="flex min-h-[72px] items-center gap-3 rounded-md border border-transparent bg-card p-4 text-left shadow-card transition-all duration-150 ease-brand hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-border"
+                className="flex min-h-[72px] items-center gap-3 rounded-md border border-border/70 bg-card p-4 text-left shadow-card transition-all duration-150 ease-brand hover:border-border hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:hover:border-white/20"
               >
                 <IconTile tint="amber" size="md">
                   <Clock className="h-5 w-5" aria-hidden="true" />
                 </IconTile>
                 <div>
-                  <p className="text-stat tabular-nums text-foreground">
+                  <p className="text-stat font-mono tabular-nums text-foreground">
                     {summaryCounts.counts.pending}
                   </p>
                   <p className="text-meta text-muted-foreground">Pending delivery</p>
                 </div>
               </button>
 
-              <div className="flex min-h-[72px] items-center gap-3 rounded-md border border-transparent bg-card p-4 shadow-card dark:border-border">
+              <div className="flex min-h-[72px] items-center gap-3 rounded-md border border-border/70 bg-card p-4 shadow-card dark:border-white/10">
                 <IconTile tint="green" size="md">
                   <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                 </IconTile>
                 <div>
-                  <p className="text-stat tabular-nums text-foreground">
+                  <p className="text-stat font-mono tabular-nums text-foreground">
                     {summaryCounts.counts.shared + summaryCounts.counts.updated}
                   </p>
                   <p className="text-meta text-muted-foreground">Shared &amp; updated</p>
                 </div>
               </div>
 
-              <div className="flex min-h-[72px] items-center gap-3 rounded-md border border-transparent bg-card p-4 shadow-card dark:border-border">
+              <div className="flex min-h-[72px] items-center gap-3 rounded-md border border-border/70 bg-card p-4 shadow-card dark:border-white/10">
                 <IconTile tint="teal" size="md">
                   <Share2 className="h-5 w-5" aria-hidden="true" />
                 </IconTile>
                 <div>
-                  <p className="text-stat tabular-nums text-foreground">
+                  <p className="text-stat font-mono tabular-nums text-foreground">
                     {summaryCounts.totalEvents}
                   </p>
                   <p className="text-meta text-muted-foreground">Share events logged</p>

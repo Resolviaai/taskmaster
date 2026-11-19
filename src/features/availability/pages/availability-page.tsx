@@ -224,7 +224,7 @@ export function AvailabilityPage() {
               <div className="flex min-w-0 items-center gap-3">
                 <div
                   aria-hidden="true"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-green-900 text-[14px] font-bold text-white"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-primary text-[14px] font-bold text-primary-foreground shadow-sm"
                 >
                   {initialsOf(member.full_name, member.email)}
                 </div>
@@ -275,14 +275,14 @@ export function AvailabilityPage() {
                   key={day.key}
                   className={`flex flex-col items-center rounded-sm border px-1.5 py-2.5 text-center ${
                     day.isToday
-                      ? 'border-green-500 bg-accent/50'
-                      : 'border-border bg-secondary/40'
+                      ? 'border-primary bg-accent/50'
+                      : 'border-border/70 dark:border-white/10 bg-secondary/40'
                   }`}
                 >
                   <span className="text-[12px] font-medium text-muted-foreground">
                     {day.weekday}
                   </span>
-                  <span className="mt-0.5 text-[15px] font-bold tabular-nums text-foreground">
+                  <span className="mt-0.5 text-[15px] font-bold font-mono tabular-nums text-foreground">
                     {day.dayNum}
                   </span>
                   <div className="mt-1.5 flex h-4 items-center gap-1">
@@ -324,7 +324,7 @@ export function AvailabilityPage() {
           options={timeChipOptions}
           value={timeScope}
           onChange={setTimeScope}
-          activeTone="lime"
+          activeTone="primary"
           ariaLabel="Filter availability by timeframe"
         />
         {orgMembers.length > 1 ? (
@@ -371,7 +371,7 @@ export function AvailabilityPage() {
                 <div className="flex min-w-0 items-start gap-3">
                   <div
                     aria-hidden="true"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-green-900 text-[13px] font-bold text-white"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-primary text-[13px] font-bold text-primary-foreground shadow-sm"
                   >
                     {initialsOf(owner?.full_name, owner?.email)}
                   </div>

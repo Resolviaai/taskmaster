@@ -47,7 +47,7 @@ import { RecordUploadSheet } from '@/features/voice-notes/components/record-uplo
 import { VoiceNoteCard } from '@/features/voice-notes/components/voice-note-card';
 
 const CIRCULAR_ICON_BTN_CLASS =
-  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-all duration-150 ease-brand hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:border dark:border-border';
+  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card text-foreground shadow-card transition-all duration-150 ease-brand hover:border-border hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:border-white/10';
 
 export function VoiceNotesPage() {
   const { organization, user } = useSession();

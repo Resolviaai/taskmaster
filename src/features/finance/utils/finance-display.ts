@@ -2,15 +2,15 @@ import { addDaysKey } from '@/hooks/use-dashboard-day';
 
 /** Shared styled `<select>` class matching Input tokens (DESIGN-SYSTEM.md §7). */
 export const FINANCE_SELECT_CLASS =
-  'flex h-12 w-full rounded-sm border border-input bg-card px-3.5 text-body text-foreground transition-colors duration-150 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-disabled';
+  'flex h-12 w-full rounded-sm border border-input bg-secondary/40 px-3.5 text-body text-foreground transition-colors duration-150 focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-disabled';
 
 /** Compact filter select class with ≥44px touch height. */
 export const FINANCE_FILTER_SELECT_CLASS =
-  'h-11 rounded-full border border-input bg-card px-4 text-[13px] font-medium text-foreground shadow-card transition-colors duration-150 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring';
+  'h-11 rounded-full border border-input bg-secondary/40 px-4 text-[13px] font-medium text-foreground shadow-card transition-colors duration-150 focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring';
 
 /** Shared styled `<textarea>` class matching Input tokens. */
 export const FINANCE_TEXTAREA_CLASS =
-  'flex min-h-[88px] w-full rounded-sm border border-input bg-card px-4 py-3 text-body text-foreground placeholder:text-faint transition-colors duration-150 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-disabled';
+  'flex min-h-[88px] w-full rounded-sm border border-input bg-secondary/40 px-4 py-3 text-body text-foreground placeholder:text-faint transition-colors duration-150 focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-disabled';
 
 /** Formats a YYYY-MM-DD wall date cleanly: "Today", "Yesterday", or "13 Nov". */
 export function formatFinanceDateLabel(dateKey: string | null | undefined, todayKey: string): string {

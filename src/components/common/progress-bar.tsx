@@ -39,10 +39,10 @@ export function ProgressBar({
       {label || meta || showPercent ? (
         <div className="mb-1.5 flex items-baseline justify-between gap-2 text-caption">
           <span className="truncate font-medium text-muted-foreground">{label ?? ''}</span>
-          <div className="flex shrink-0 items-baseline gap-2 tabular-nums">
+          <div className="flex shrink-0 items-baseline gap-2 font-mono tabular-nums">
             {meta ? <span className="font-medium text-muted-foreground">{meta}</span> : null}
             {showPercent ? (
-              <span className="font-semibold text-green-700 dark:text-green-300">
+              <span className="font-semibold text-primary">
                 {rounded}%
               </span>
             ) : null}

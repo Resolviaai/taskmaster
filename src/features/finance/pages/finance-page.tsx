@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Calendar, ChevronDown, Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
-import { FilterChips, PageHeader } from '@/components/common';
+import { PageHeader, SegmentedTabs, type SegmentedTabItem } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { useDashboardDay } from '@/hooks/use-dashboard-day';
 import { useSession } from '@/hooks/use-session';
@@ -35,7 +35,7 @@ import { TransactionDetailSheet } from '../components/transaction-detail-sheet';
 
 type FinanceTabId = 'overview' | 'accounts' | 'invoices' | 'expenses' | 'founders' | 'journal';
 
-const FINANCE_TABS: readonly { value: FinanceTabId; label: string }[] = [
+const FINANCE_TABS: readonly SegmentedTabItem<FinanceTabId>[] = [
   { value: 'overview', label: 'Overview & ledger' },
   { value: 'accounts', label: 'Accounts' },
   { value: 'invoices', label: 'Invoices' },
@@ -229,7 +229,7 @@ export function FinancePage() {
               type="button"
               onClick={() => setMonthPickerOpen(true)}
               aria-label={`Select month (${selectedMonth.label})`}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-card px-3.5 text-[13px] font-semibold text-foreground shadow-card transition-all hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border/70 bg-card px-3.5 text-[13px] font-semibold text-foreground shadow-card transition-all hover:border-border hover:shadow-float active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 sm:px-4"
             >
               <Calendar className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span>{selectedMonth.shortLabel}</span>
@@ -249,12 +249,11 @@ export function FinancePage() {
       />
 
       {/* Sub-tabs */}
-      <FilterChips
+      <SegmentedTabs
         ariaLabel="Finance sections"
-        options={FINANCE_TABS}
+        tabs={FINANCE_TABS}
         value={activeTab}
         onChange={handleTabChange}
-        activeTone="lime"
       />
 
       {/* Active Tab Content */}

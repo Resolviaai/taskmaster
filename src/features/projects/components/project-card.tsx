@@ -42,10 +42,10 @@ export function ProjectCard({ project, foundersById, todayKey, timeZone }: Proje
     <Link
       to={`/projects/${project.id}`}
       className={cn(
-        'group flex flex-col justify-between rounded-md bg-card p-4 text-card-foreground shadow-card transition-all duration-150 ease-brand md:p-5',
-        'hover:-translate-y-0.5 hover:shadow-float active:scale-[0.99] motion-reduce:transform-none',
+        'group flex flex-col justify-between rounded-md border border-border/70 bg-card p-4 text-card-foreground shadow-card transition-all duration-150 ease-brand md:p-5',
+        'hover:-translate-y-0.5 hover:border-border hover:shadow-float active:scale-[0.99] motion-reduce:transform-none',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-        'dark:border dark:border-border',
+        'dark:border-white/10 dark:hover:border-white/20',
       )}
     >
       <div>
@@ -54,12 +54,12 @@ export function ProjectCard({ project, foundersById, todayKey, timeZone }: Proje
           <div className="flex min-w-0 items-center gap-3">
             <div
               aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-green-900 text-[15px] font-bold tracking-tight text-white dark:border dark:border-white/10"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-primary text-[15px] font-bold tracking-tight text-primary-foreground shadow-sm dark:border dark:border-white/10"
             >
               {monogram}
             </div>
             <div className="min-w-0">
-              <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug text-foreground group-hover:text-green-800 dark:group-hover:text-green-300">
+              <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug text-foreground group-hover:text-primary">
                 {project.name}
               </h2>
               <p className="mt-0.5 truncate text-meta text-muted-foreground">

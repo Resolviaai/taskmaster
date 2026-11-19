@@ -208,10 +208,10 @@ export function VaultPage() {
                   type="button"
                   onClick={() => setSelectedItemId(item.id)}
                   className={cn(
-                    'group flex w-full items-center justify-between gap-3 rounded-md bg-card p-4 text-left shadow-card transition-all duration-150 ease-brand md:p-5',
-                    'hover:-translate-y-0.5 hover:shadow-float active:scale-[0.99] motion-reduce:transform-none',
+                    'group flex w-full items-center justify-between gap-3 rounded-md border border-border/70 bg-card p-4 text-left shadow-card transition-all duration-150 ease-brand md:p-5',
+                    'hover:-translate-y-0.5 hover:border-border hover:shadow-float active:scale-[0.99] motion-reduce:transform-none',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                    'dark:border dark:border-border',
+                    'dark:border-white/10 dark:hover:border-white/20',
                   )}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3.5">
@@ -234,7 +234,7 @@ export function VaultPage() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-[15px] font-semibold text-foreground group-hover:text-green-800 dark:group-hover:text-green-300">
+                        <h2 className="truncate text-[15px] font-semibold text-foreground group-hover:text-primary">
                           {item.title}
                         </h2>
                         <StatusBadge domain="vault_sensitivity" status={item.sensitivity} />
@@ -245,9 +245,9 @@ export function VaultPage() {
                         ) : null}
                       </div>
 
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground tabular-nums">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
                         <span>{item.category ?? 'General'}</span>
-                        <span>v{item.versionCount}</span>
+                        <span className="font-mono tabular-nums">v{item.versionCount}</span>
                         {masked ? (
                           <span className="font-medium">Click to reveal (audited)</span>
                         ) : null}

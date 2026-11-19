@@ -124,9 +124,9 @@ export function MoneyGoalsPage() {
       />
 
       {/* Explicit contributions-only honesty banner */}
-      <div className="flex items-start gap-2.5 rounded-md bg-secondary p-3.5 text-[13px] text-muted-foreground">
+      <div className="flex items-start gap-2.5 rounded-md border border-border/70 bg-secondary/60 p-3.5 text-[13px] text-muted-foreground dark:border-white/10">
         <Info
-          className="mt-0.5 h-4 w-4 shrink-0 text-green-700 dark:text-green-300"
+          className="mt-0.5 h-4 w-4 shrink-0 text-primary"
           aria-hidden="true"
         />
         <p>
@@ -164,7 +164,7 @@ export function MoneyGoalsPage() {
           aria-label="Filter goals by type"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="h-11 rounded-full border border-input bg-card px-4 text-[13px] font-medium text-foreground shadow-card focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
+          className="h-11 rounded-full border border-input bg-secondary/40 px-4 text-[13px] font-medium text-foreground shadow-card transition-colors focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
         >
           <option value="all">All goal types</option>
           {MONEY_GOAL_TYPES.map((t) => (

@@ -671,7 +671,7 @@ export function OverviewTab({
                     <button
                       type="button"
                       onClick={() => onSelectPayment(row)}
-                      className="flex min-h-[68px] w-full items-center justify-between gap-3 rounded-md bg-card p-3.5 text-left shadow-card transition-all duration-150 hover:shadow-float active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex min-h-[68px] w-full items-center justify-between gap-3 rounded-md border border-border/70 bg-card p-3.5 text-left shadow-card transition-all duration-150 hover:border-border hover:shadow-float active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <IconTile tint={sign.iconTint} size="sm">
@@ -715,7 +715,7 @@ export function OverviewTab({
             </ul>
 
             {/* Desktop (>= md): Full-width sortable table */}
-            <div className="hidden overflow-hidden rounded-md bg-card shadow-card md:block">
+            <div className="hidden overflow-hidden rounded-md border border-border/70 bg-card shadow-card dark:border-white/10 md:block">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left">
                   <thead>

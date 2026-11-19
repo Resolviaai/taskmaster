@@ -63,8 +63,7 @@ export function SharedItemCard({
   return (
     <article
       className={cn(
-        'flex flex-col justify-between rounded-md border border-transparent bg-card p-4 text-card-foreground shadow-card transition-all duration-150 ease-brand hover:shadow-float sm:p-5',
-        'dark:border-border',
+        'flex flex-col justify-between rounded-md border border-border/70 bg-card p-4 text-card-foreground shadow-card transition-all duration-150 ease-brand hover:border-border hover:shadow-float dark:border-white/10 dark:hover:border-white/20 sm:p-5',
       )}
     >
       <div>
@@ -73,7 +72,7 @@ export function SharedItemCard({
           <div className="flex min-w-0 items-start gap-3">
             <div
               aria-hidden="true"
-              className="inline-flex h-11 w-11 shrink-0 select-none items-center justify-center rounded-sm bg-green-900 text-[14px] font-bold tracking-tight text-white shadow-card dark:border dark:border-white/10"
+              className="inline-flex h-11 w-11 shrink-0 select-none items-center justify-center rounded-sm bg-primary text-[14px] font-bold tracking-tight text-primary-foreground shadow-sm dark:border dark:border-white/10"
             >
               {monogram}
             </div>
@@ -82,7 +81,7 @@ export function SharedItemCard({
               <button
                 type="button"
                 onClick={() => onViewDetail(item)}
-                className="flex min-h-[44px] max-w-full items-center truncate rounded-sm text-left text-[15px] font-bold leading-snug text-foreground hover:text-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-green-300"
+                className="flex min-h-[44px] max-w-full items-center truncate rounded-sm text-left text-[15px] font-bold leading-snug text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="truncate">{item.title}</span>
               </button>

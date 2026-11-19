@@ -76,9 +76,9 @@ export function ClientCard({ client, onEdit, onChangeStatus, onDelete }: ClientC
       onClick={() => navigate(`/clients/${client.id}`)}
       onKeyDown={handleCardKeyDown}
       className={cn(
-        'group flex flex-col justify-between rounded-md border border-transparent bg-card p-4 text-card-foreground shadow-card transition-all duration-150 ease-brand sm:p-5',
-        'cursor-pointer hover:-translate-y-px hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-        'dark:border-border',
+        'group flex flex-col justify-between rounded-md border border-border/70 bg-card p-4 text-card-foreground shadow-card transition-all duration-150 ease-brand sm:p-5',
+        'cursor-pointer hover:-translate-y-px hover:border-border hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        'dark:border-white/10 dark:hover:border-white/20',
       )}
     >
       {/* Top row: Monogram + Identity + Status pill */}

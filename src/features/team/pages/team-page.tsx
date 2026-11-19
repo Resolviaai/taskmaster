@@ -96,7 +96,7 @@ export function TeamPage() {
                   <div className="flex min-w-0 items-center gap-3">
                     <div
                       aria-hidden="true"
-                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-sm bg-green-900 text-[15px] font-bold text-white shadow-card dark:border dark:border-white/10"
+                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-sm bg-primary text-[15px] font-bold text-primary-foreground shadow-sm dark:border dark:border-white/10"
                     >
                       {initialsOf(member.full_name, member.email)}
                     </div>
@@ -130,17 +130,17 @@ export function TeamPage() {
 
                 {/* 3 workload stat tiles */}
                 <div className="grid grid-cols-3 gap-2.5">
-                  <div className="rounded-sm bg-secondary/60 p-3">
+                  <div className="rounded-sm bg-secondary/40 border border-border/50 p-3">
                     <div className="flex items-center gap-1.5 text-muted-foreground">
                       <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
                       <span className="text-[12px] font-semibold">Open tasks</span>
                     </div>
-                    <p className="mt-1 text-stat tabular-nums text-foreground">
+                    <p className="mt-1 text-stat font-mono tabular-nums text-foreground">
                       {summary?.openTaskCount ?? 0}
                     </p>
                   </div>
 
-                  <div className="rounded-sm bg-secondary/60 p-3">
+                  <div className="rounded-sm bg-secondary/40 border border-border/50 p-3">
                     <div className="flex items-center gap-1.5 text-muted-foreground">
                       <AlertTriangle
                         className={`h-3.5 w-3.5 ${(summary?.overdueTaskCount ?? 0) > 0 ? 'text-red-600 dark:text-pill-danger-text' : ''}`}
@@ -149,18 +149,18 @@ export function TeamPage() {
                       <span className="text-[12px] font-semibold">Overdue</span>
                     </div>
                     <p
-                      className={`mt-1 text-stat tabular-nums ${(summary?.overdueTaskCount ?? 0) > 0 ? 'text-red-600 dark:text-pill-danger-text' : 'text-foreground'}`}
+                      className={`mt-1 text-stat font-mono tabular-nums ${(summary?.overdueTaskCount ?? 0) > 0 ? 'text-red-600 dark:text-pill-danger-text' : 'text-foreground'}`}
                     >
                       {summary?.overdueTaskCount ?? 0}
                     </p>
                   </div>
 
-                  <div className="rounded-sm bg-secondary/60 p-3">
+                  <div className="rounded-sm bg-secondary/40 border border-border/50 p-3">
                     <div className="flex items-center gap-1.5 text-muted-foreground">
                       <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
                       <span className="text-[12px] font-semibold">Active projects</span>
                     </div>
-                    <p className="mt-1 text-stat tabular-nums text-foreground">
+                    <p className="mt-1 text-stat font-mono tabular-nums text-foreground">
                       {summary?.activeProjects.length ?? 0}
                     </p>
                   </div>

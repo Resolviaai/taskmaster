@@ -248,7 +248,7 @@ export function ProjectsPage() {
               type="button"
               onClick={() => setAddModalOpen(true)}
               aria-label="New project"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-card text-foreground shadow-float transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/70 bg-card text-foreground shadow-float transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 sm:hidden"
             >
               <Plus className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -275,7 +275,7 @@ export function ProjectsPage() {
             aria-label="Filter by client"
             value={clientFilter}
             onChange={(e) => setClientFilter(e.target.value)}
-            className="h-11 w-full appearance-none rounded-full border border-input bg-card pl-10 pr-9 text-[13px] font-medium text-foreground shadow-card transition-colors duration-150 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-ring"
+            className="h-11 w-full appearance-none rounded-full border border-input bg-secondary/40 pl-10 pr-9 text-[13px] font-medium text-foreground shadow-card transition-colors duration-150 focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
           >
             <option value="all">All clients</option>
             <option value="internal">Internal (no client)</option>
