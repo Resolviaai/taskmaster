@@ -82,7 +82,65 @@ All schema definitions, triggers, and functions are tracked in `supabase/migrati
 | `0006_security_indexes_and_realtime.sql` | Security hardening for `post_journal_entry()`, 15 composite hot-path performance indexes, and Supabase Realtime publication on `public.notifications`. |
 | `0007_founder_auth_and_membership_sync.sql` | Founder credential synchronization, profile upsert, active Resolvia organization membership linking, and `public.ensure_founder_membership()` auto-healing RPC. |
 | `0008_exam_prep_hub.sql` | Exam preparation schema: `exam_mistakes` (notebook with book/page/Q#), `exam_mock_tests`, `exam_daily_logs`, `exam_syllabus_progress`, and `exam_formula_facts` with full RLS. |
+| `0009_founder_api_keys.sql` | Cryptographically secure founder API keys (`public.api_keys`), SHA-256 hash storage at rest, safe prefix tracking, RLS policies, and `public.verify_founder_api_key()` security definer function. |
 | **`APPLY_ALL_PENDING_0005_0006.sql`** | Combined, idempotent one-paste migration bundling migrations 0005 and 0006 for the Supabase SQL Editor. |
+
+---
+
+## External AI Integrations: REST API, MCP & CLI
+
+Taskmaster provides a unified integration architecture so coding agents (Claude Code, Antigravity, Cursor, Codex, Gemini CLI) and terminal scripts can interact directly with the Resolvia workspace:
+
+### 1. Cryptographic Founder API Keys
+- Keys follow the format `tm_live_<64-hex-characters>`.
+- Plaintext keys are **never stored** in the database. Only an irreversible SHA-256 hash (`key_hash`) and safe prefix (e.g. `tm_live_7a8f…`) are persisted.
+- Generate or revoke keys anytime in **Settings → Developer & AI Integrations**.
+- Keys are strictly tied to either Rohit or Aadarsh's authenticated organization scope; non-founders cannot hold or authenticate with keys.
+
+### 2. Unified REST API (`/v1`)
+Hosted on Supabase Edge Functions with Bearer token authentication:
+- `GET /v1/status`: Verifies key validity and returns authenticated founder email and organization.
+- `GET /v1/tasks`: Lists tasks with priority, status, and deadline filtering.
+- `POST /v1/tasks`: Creates a task with title, description, priority (`P0`–`P4`), and due date.
+- `PATCH /v1/tasks/:id`: Updates task status or priority.
+- `GET /v1/finance/summary`: Aggregates completed revenue, pending editor payables, and active client count (strictly read-only; no DELETE endpoints exist).
+- `POST /v1/notifications/send`: Sends an instant dashboard alert and push notification to the co-founder.
+- `GET /v1/knowledge/search?q=...`: Searches SOPs and knowledge documents.
+
+### 3. Model Context Protocol (MCP) Server (`mcp/server.mjs`)
+Connect Claude Desktop, Antigravity, or Cursor by adding to your MCP configuration:
+```json
+{
+  "mcpServers": {
+    "taskmaster": {
+      "command": "node",
+      "args": ["<path-to-taskmaster>/mcp/server.mjs"],
+      "env": {
+        "TASKMASTER_API_KEY": "tm_live_YOUR_KEY"
+      }
+    }
+  }
+}
+```
+
+### 4. Official Terminal CLI (`taskmaster`)
+Any terminal agent or developer can use the CLI directly:
+```bash
+export TASKMASTER_API_KEY="tm_live_YOUR_KEY"
+
+# Check connection & founder identity
+npx taskmaster status
+
+# List tasks or add a new task
+npx taskmaster tasks
+npx taskmaster task add "Finish electrostatics questions" --priority P1
+
+# Check financial summary
+npx taskmaster finance
+
+# Send real-time nudge to co-founder
+npx taskmaster nudge "Proposal submitted to client"
+```
 
 ---
 

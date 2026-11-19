@@ -31,3 +31,7 @@ supabase/.temp/
 
 # Vercel local artifacts
 .vercel
+
+# Agent local artifacts
+.agents/
+skills-lock.json

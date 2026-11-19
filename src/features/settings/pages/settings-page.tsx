@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Input } from '@/components/ui/input';
+import { ApiKeysManager } from '@/features/settings/components/api-keys-manager';
 import { usePwaInstall } from '@/hooks/use-pwa-install';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -436,7 +437,10 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        {/* 5. Notifications & Session */}
+        {/* 5. Developer & AI Agent Integrations (REST API / MCP / CLI) */}
+        <ApiKeysManager />
+
+        {/* 6. Notifications & Session */}
         <Card className="space-y-4">
           <div className="flex items-center gap-3">
             <IconTile tint="teal" size="md">
